@@ -11,11 +11,12 @@ from sqlalchemy.orm import Session
 from app.core import clock
 from app.core.errors import ValidationFailed
 from app.core.permissions import CurrentUser
-from app.models import Company, Cost, CostCategory, Customer, Sale
+from app.models import Company, Cost, CostCategory, Customer, Product, Sale
 from app.models.enums import AuditAction, BuyerType
 from app.repositories import financial_repo
 from app.schemas.entries import CostCreate, CostUpdate, SaleCreate, SaleUpdate
 from app.services import audit
+from app.services import catalog_service as catalog
 from app.services.common import check_version, commit, flush, get_or_404, resolve_sort
 from app.services.financial_engine import CostTotals, sale_subtotal
 from app.services.periods import Period
@@ -45,6 +46,17 @@ def _active_buyer(db: Session, buyer_type: str, buyer_id: int) -> Company | Cust
 
 # ---------- Vendas ----------
 
+def _product_for_sale(db: Session, product_id: int | None, require_active: bool) -> Product:
+    if product_id is None:
+        return catalog.default_meal_product(db)
+    product = db.get(Product, product_id)
+    if product is None:
+        raise ValidationFailed("Item não encontrado.", field="product_id")
+    if require_active and not product.is_active:
+        raise ValidationFailed("Item inativo não pode receber novos lançamentos.", field="product_id")
+    return product
+
+
 def get_sale(db: Session, sale_id: int) -> Sale:
     return get_or_404(db, Sale, sale_id, SALE_NOT_FOUND)
 
@@ -53,16 +65,22 @@ def create_sale(db: Session, data: SaleCreate, actor: CurrentUser) -> Sale:
     buyer_id = data.company_id if data.buyer_type == BuyerType.COMPANY else data.customer_id
     assert buyer_id is not None  # garantido pelo schema
     buyer = _active_buyer(db, data.buyer_type, buyer_id)
+    product = _product_for_sale(db, data.product_id, require_active=True)
+    unit_price = data.unit_price if data.unit_price is not None else catalog.resolve_price(
+        db, product, data.buyer_type.value, buyer_id)
+    catalog.validate_price(product, unit_price)
     sale = Sale(
         buyer_type=data.buyer_type.value,
         company_id=data.company_id,
         customer_id=data.customer_id,
         sale_date=_check_date(data.sale_date or clock.today(), "sale_date"),
-        unit_price=data.unit_price,
+        product_id=product.id,
+        product_kind=product.kind,
+        unit_price=unit_price,
         quantity=data.quantity,
-        subtotal=sale_subtotal(data.unit_price, data.quantity),
+        subtotal=sale_subtotal(unit_price, data.quantity),
         delivery_type=(data.delivery_type.value if data.delivery_type else buyer.default_delivery_type),
-        payment_status=data.payment_status.value,
+        payment_status=(data.payment_status.value if data.payment_status else buyer.default_payment_status),
         notes=data.notes,
         created_by=actor.id,
         updated_by=actor.id,
@@ -107,6 +125,9 @@ def update_sale(db: Session, sale_id: int, data: SaleUpdate, actor: CurrentUser)
 
     if "sale_date" in fields and data.sale_date is not None:
         sale.sale_date = _check_date(data.sale_date, "sale_date")
+    if "product_id" in fields and data.product_id is not None and data.product_id != sale.product_id:
+        product = _product_for_sale(db, data.product_id, require_active=True)
+        sale.product_id, sale.product_kind = product.id, product.kind
     if "unit_price" in fields and data.unit_price is not None:
         sale.unit_price = data.unit_price
     if "quantity" in fields and data.quantity is not None:
@@ -117,6 +138,7 @@ def update_sale(db: Session, sale_id: int, data: SaleUpdate, actor: CurrentUser)
         sale.payment_status = data.payment_status.value
     if "notes" in fields:
         sale.notes = data.notes
+    catalog.validate_price(_product_for_sale(db, sale.product_id, require_active=False), sale.unit_price)
     sale.subtotal = sale_subtotal(sale.unit_price, sale.quantity)  # R-VEN-6
     sale.updated_by = actor.id
     flush(db)

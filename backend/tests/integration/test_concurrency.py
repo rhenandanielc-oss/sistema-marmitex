@@ -4,11 +4,11 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import VersionConflict
-from app.models import AuditLog, Company, Sale
+from app.models import AuditLog, Company, Product, Sale
 from app.services.common import commit
 
 
@@ -19,7 +19,9 @@ def committed_sale(engine):
         company = Company(name="Concorrência Ltda")
         s.add(company)
         s.flush()
+        meal = s.scalar(select(Product).where(Product.kind == "MARMITA"))
         sale = Sale(buyer_type="COMPANY", company_id=company.id, sale_date=date(2026, 9, 1),
+                    product_id=meal.id, product_kind=meal.kind,
                     unit_price=Decimal("10.00"), quantity=1, subtotal=Decimal("10.00"))
         s.add(sale)
         s.commit()

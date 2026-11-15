@@ -22,7 +22,7 @@ from app.services import audit
 from app.services.common import check_version, commit, flush, get_or_404, paginate, resolve_sort
 from app.services.validators import only_digits
 
-_REQUIRED = {"name", "billing_cycle", "cost_type", "default_delivery_type"}
+_REQUIRED = {"name", "billing_cycle", "cost_type", "default_delivery_type", "default_payment_status"}
 
 
 def _apply(entity: Any, data: BaseModel) -> None:

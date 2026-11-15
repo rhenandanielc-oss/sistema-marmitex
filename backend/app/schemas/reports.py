@@ -53,6 +53,15 @@ class HistoryPage(OutputModel):
 
 # ---------- Dashboard ----------
 
+class ItemTotal(OutputModel):
+    product_id: int
+    name: str
+    kind: str
+    quantity: int
+    revenue: MoneyOut
+    gift_quantity: int
+
+
 class SummaryOut(OutputModel):
     period: PeriodOut
     revenue: MoneyOut
@@ -69,6 +78,7 @@ class SummaryOut(OutputModel):
     average_ticket: OptionalMoneyOut
     average_price_per_meal: OptionalMoneyOut
     pending_revenue: MoneyOut
+    items: list[ItemTotal] = []
 
 
 class DailyItem(OutputModel):
@@ -164,6 +174,7 @@ class BuyerDashboardOut(OutputModel):
     average_price_per_meal: OptionalMoneyOut
     revenue_share_percent: OptionalMoneyOut
     pending_revenue: MoneyOut
+    items: list[ItemTotal] = []
     daily: list[BuyerDailyItem]
     recent_sales: list[SaleRead]
     comparison: ComparisonOut

@@ -5,7 +5,7 @@ from typing import Any
 
 from pydantic import EmailStr, Field, field_validator, model_validator
 
-from app.models.enums import CompanyBillingCycle, CostType, CustomerBillingCycle, DeliveryType
+from app.models.enums import CompanyBillingCycle, CostType, CustomerBillingCycle, DeliveryType, PaymentStatus
 from app.schemas.common import InputModel, OutputModel
 from app.services.validators import is_valid_cnpj, is_valid_cpf, only_digits
 
@@ -50,12 +50,14 @@ class CompanyCreate(_CompanyFields):
     name: str = Field(min_length=2, max_length=150)
     billing_cycle: CompanyBillingCycle = CompanyBillingCycle.MENSAL
     default_delivery_type: DeliveryType = DeliveryType.OBRA
+    default_payment_status: PaymentStatus = PaymentStatus.PENDENTE
 
 
 class CompanyUpdate(_CompanyFields):
     name: str | None = Field(None, min_length=2, max_length=150)
     billing_cycle: CompanyBillingCycle | None = None
     default_delivery_type: DeliveryType | None = None
+    default_payment_status: PaymentStatus | None = None
     version: int = Field(ge=1)
 
 
@@ -69,6 +71,7 @@ class CompanyRead(OutputModel):
     email: str | None
     location: str | None
     default_delivery_type: str
+    default_payment_status: str
     billing_cycle: str
     start_date: date | None
     payment_date: date | None
@@ -106,12 +109,14 @@ class CustomerCreate(_CustomerFields):
     name: str = Field(min_length=2, max_length=150)
     billing_cycle: CustomerBillingCycle = CustomerBillingCycle.MENSAL
     default_delivery_type: DeliveryType = DeliveryType.RETIRADA
+    default_payment_status: PaymentStatus = PaymentStatus.PENDENTE
 
 
 class CustomerUpdate(_CustomerFields):
     name: str | None = Field(None, min_length=2, max_length=150)
     billing_cycle: CustomerBillingCycle | None = None
     default_delivery_type: DeliveryType | None = None
+    default_payment_status: PaymentStatus | None = None
     version: int = Field(ge=1)
 
 
@@ -122,6 +127,7 @@ class CustomerRead(OutputModel):
     document: str | None
     location: str | None
     default_delivery_type: str
+    default_payment_status: str
     billing_cycle: str
     start_date: date | None
     payment_date: date | None

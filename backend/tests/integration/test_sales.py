@@ -6,6 +6,14 @@ from app.models import AuditLog, Sale
 from tests.integration.helpers import make_sale
 
 
+def _meal(db):
+    from sqlalchemy import select
+
+    from app.models import Product
+
+    return db.scalar(select(Product).where(Product.kind == "MARMITA"))
+
+
 @pytest.fixture
 def company(api):
     return api.ok(api.post("/companies", {"name": "Construtora Alfa"}), 201)
@@ -66,7 +74,9 @@ def test_database_enforces_single_buyer(db, company, customer):  # VEN-05 (CHECK
 
     from sqlalchemy.exc import IntegrityError
 
+    meal = _meal(db)
     db.add(Sale(buyer_type="COMPANY", company_id=company["id"], customer_id=customer["id"],
+                product_id=meal.id, product_kind=meal.kind,
                 sale_date=date(2026, 9, 1), unit_price=Decimal("1.00"), quantity=1, subtotal=Decimal("1.00")))
     with pytest.raises(IntegrityError):
         db.flush()
@@ -79,7 +89,9 @@ def test_database_enforces_subtotal_formula(db, company):
 
     from sqlalchemy.exc import IntegrityError
 
+    meal = _meal(db)
     db.add(Sale(buyer_type="COMPANY", company_id=company["id"], sale_date=date(2026, 9, 1),
+                product_id=meal.id, product_kind=meal.kind,
                 unit_price=Decimal("10.00"), quantity=2, subtotal=Decimal("19.99")))
     with pytest.raises(IntegrityError):
         db.flush()

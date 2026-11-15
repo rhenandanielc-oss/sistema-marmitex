@@ -10,7 +10,8 @@ from app.models.enums import BuyerType, CostType, DeliveryType, PaymentStatus
 from app.schemas.common import InputModel, MoneyOut, OutputModel, Ref
 from app.services.financial_engine import MAX_COST_AMOUNT, MAX_QUANTITY, MAX_UNIT_PRICE
 
-_UNIT_PRICE: dict[str, Any] = {"gt": 0, "le": MAX_UNIT_PRICE, "max_digits": 12, "decimal_places": 2}
+# Preço 0 = brinde; quais itens aceitam brinde é regra do serviço (R-VEN-12).
+_UNIT_PRICE: dict[str, Any] = {"ge": 0, "le": MAX_UNIT_PRICE, "max_digits": 12, "decimal_places": 2}
 _QUANTITY: dict[str, Any] = {"gt": 0, "le": MAX_QUANTITY}
 _AMOUNT: dict[str, Any] = {"gt": 0, "le": MAX_COST_AMOUNT, "max_digits": 12, "decimal_places": 2}
 
@@ -37,11 +38,12 @@ class SaleCreate(InputModel):
     buyer_type: BuyerType
     company_id: int | None = Field(None, ge=1)
     customer_id: int | None = Field(None, ge=1)
-    unit_price: Decimal = Field(**_UNIT_PRICE)
+    product_id: int | None = Field(None, ge=1)  # omitido = Almoço/Janta
+    unit_price: Decimal | None = Field(None, **_UNIT_PRICE)  # omitido = preço combinado / padrão do item
     quantity: int = Field(**_QUANTITY)
     sale_date: date | None = None
     delivery_type: DeliveryType | None = None  # omitido = padrão do cadastro do comprador
-    payment_status: PaymentStatus = PaymentStatus.PENDENTE
+    payment_status: PaymentStatus | None = None  # omitido = padrão do cadastro do comprador
     notes: str | None = Field(None, max_length=500)
 
     @model_validator(mode="after")
@@ -54,6 +56,7 @@ class SaleUpdate(InputModel):
     buyer_type: BuyerType | None = None
     company_id: int | None = Field(None, ge=1)
     customer_id: int | None = Field(None, ge=1)
+    product_id: int | None = Field(None, ge=1)
     unit_price: Decimal | None = Field(None, **_UNIT_PRICE)
     quantity: int | None = Field(None, **_QUANTITY)
     sale_date: date | None = None
@@ -68,7 +71,7 @@ class SaleUpdate(InputModel):
             if self.company_id is not None and self.customer_id is not None:
                 raise ValueError("A venda deve ter um único comprador: empresa ou cliente.")
             _check_buyer(self.buyer_type, self.company_id, self.customer_id, partial=True)
-        for name in ("unit_price", "quantity", "sale_date", "delivery_type", "payment_status"):
+        for name in ("unit_price", "quantity", "sale_date", "delivery_type", "payment_status", "product_id"):
             if name in self.model_fields_set and getattr(self, name) is None:
                 raise ValueError(f"O campo {name} não pode ser vazio.")
         return self
@@ -80,11 +83,19 @@ class BuyerRef(OutputModel):
     name: str
 
 
+class ProductRef(OutputModel):
+    id: int
+    name: str
+    kind: str
+
+
 class SaleRead(OutputModel):
     id: int
     sale_date: date
     buyer_type: str
     buyer: BuyerRef
+    product: ProductRef
+    is_gift: bool
     unit_price: MoneyOut
     quantity: int
     subtotal: MoneyOut
@@ -101,6 +112,8 @@ class SaleRead(OutputModel):
         return cls(
             id=sale.id, sale_date=sale.sale_date, buyer_type=sale.buyer_type,
             buyer=BuyerRef(type=sale.buyer_type, id=party.id, name=party.name),
+            product=ProductRef(id=sale.product.id, name=sale.product.name, kind=sale.product.kind),
+            is_gift=sale.unit_price == 0,
             unit_price=sale.unit_price, quantity=sale.quantity, subtotal=sale.subtotal,
             delivery_type=sale.delivery_type, payment_status=sale.payment_status, notes=sale.notes,
             version=sale.version, created_at=sale.created_at,

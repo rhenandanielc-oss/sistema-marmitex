@@ -32,6 +32,8 @@ def test_summary_matches_api_doc(api, ref):
         "average_ticket": "383.75",
         "average_price_per_meal": "19.19",
         "pending_revenue": "1535.00",
+        "items": [{"product_id": body["items"][0]["product_id"], "name": "Almoço/Janta", "kind": "MARMITA",
+                   "quantity": 80, "revenue": "1535.00", "gift_quantity": 0}],
     }
 
 

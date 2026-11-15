@@ -34,9 +34,9 @@ def _divide(numerator: Decimal, denominator: Decimal | int, scale: Decimal = Dec
 
 
 def sale_subtotal(unit_price: Decimal, quantity: int) -> Decimal:
-    """R-VEN-1: SUBTOTAL = PRECO_UNITARIO × QUANTIDADE (exato, sem arredondamento)."""
-    if unit_price <= 0 or quantity <= 0:
-        raise ValueError("Preço unitário e quantidade devem ser positivos.")
+    """R-VEN-1: SUBTOTAL = PRECO_UNITARIO × QUANTIDADE (exato). Preço 0 = brinde (R-VEN-12)."""
+    if unit_price < 0 or quantity <= 0:
+        raise ValueError("Preço não pode ser negativo e a quantidade deve ser positiva.")
     if unit_price != unit_price.quantize(CENT):
         raise ValueError("Preço unitário deve ter no máximo 2 casas decimais.")
     return (unit_price * quantity).quantize(CENT)
@@ -59,13 +59,27 @@ def running_totals(amounts: Iterable[Decimal]) -> list[Decimal]:
 
 @dataclass(frozen=True)
 class SalesTotals:
+    """Agregado de vendas.
+
+    * ``quantity``: marmitas (só Almoço/Janta);
+    * ``sales_count``: pedidos (comprador × dia);
+    * ``meal_revenue``: receita só de marmitas (para o preço médio por marmita). ``None`` = igual à receita.
+    """
+
     revenue: Decimal = ZERO
     quantity: int = 0
     sales_count: int = 0
+    meal_revenue: Decimal | None = None
+
+    @property
+    def meal_revenue_value(self) -> Decimal:
+        return self.revenue if self.meal_revenue is None else self.meal_revenue
 
     def __add__(self, other: "SalesTotals") -> "SalesTotals":
+        meal = None if self.meal_revenue is None and other.meal_revenue is None else (
+            self.meal_revenue_value + other.meal_revenue_value)
         return SalesTotals(self.revenue + other.revenue, self.quantity + other.quantity,
-                           self.sales_count + other.sales_count)
+                           self.sales_count + other.sales_count, meal)
 
 
 @dataclass(frozen=True)
@@ -121,7 +135,7 @@ def summarize(sales_by_type: dict[str, SalesTotals], costs: CostTotals,
         net_margin_percent=_divide(net_profit, sales.revenue, HUNDRED),  # F-11
         average_cost_per_meal=_divide(total_costs, sales.quantity),  # F-07
         average_ticket=_divide(sales.revenue, sales.sales_count),  # F-09
-        average_price_per_meal=_divide(sales.revenue, sales.quantity),  # F-10
+        average_price_per_meal=_divide(sales.meal_revenue_value, sales.quantity),  # F-10
         pending_revenue=pending_revenue,  # F-19 (informativo; não altera receita nem lucro)
     )
 
@@ -197,7 +211,7 @@ def buyer_revenue(buyer: BuyerTotals, total_revenue: Decimal) -> BuyerRevenue:
         buyer_type=buyer.buyer_type, buyer_id=buyer.buyer_id, name=buyer.name,
         revenue=t.revenue, quantity=t.quantity, sales_count=t.sales_count,
         average_ticket=_divide(t.revenue, t.sales_count),  # F-15
-        average_price_per_meal=_divide(t.revenue, t.quantity),  # F-16
+        average_price_per_meal=_divide(t.meal_revenue_value, t.quantity),  # F-16
         revenue_share_percent=_divide(t.revenue, total_revenue, HUNDRED),  # F-17
         pending_revenue=buyer.pending_revenue,
     )

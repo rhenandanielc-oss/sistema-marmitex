@@ -131,6 +131,9 @@ class Api:
     def patch(self, url: str, json: Any = None, **kw: Any):
         return self.client.patch("/api/v1" + url, json=json, headers=self.headers, **kw)
 
+    def put(self, url: str, json: Any = None, **kw: Any):
+        return self.client.put("/api/v1" + url, json=json, headers=self.headers, **kw)
+
     def delete(self, url: str, **kw: Any):
         return self.client.delete("/api/v1" + url, headers=self.headers, **kw)
 

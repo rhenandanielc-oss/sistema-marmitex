@@ -7,6 +7,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     Numeric,
@@ -18,6 +19,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import AuthorMixin, Base, IdMixin, TimestampMixin, VersionMixin
 from app.models.company import Company
 from app.models.customer import Customer
+from app.models.product import PRODUCT_KINDS_SQL, Product
 from app.models.user import User
 
 
@@ -30,7 +32,10 @@ class Sale(IdMixin, TimestampMixin, VersionMixin, AuthorMixin, Base):
             "(buyer_type = 'CUSTOMER' AND customer_id IS NOT NULL AND company_id IS NULL)",
             name="single_buyer",
         ),
-        CheckConstraint("unit_price > 0", name="unit_price_positive"),
+        CheckConstraint("unit_price >= 0", name="unit_price_non_negative"),
+        CheckConstraint(f"product_kind IN {PRODUCT_KINDS_SQL}", name="product_kind"),
+        ForeignKeyConstraint(["product_id", "product_kind"], ["products.id", "products.kind"],
+                             name="fk_sales_product_kind", onupdate="RESTRICT", ondelete="RESTRICT"),
         CheckConstraint("delivery_type IN ('RETIRADA','ENTREGA','OBRA')", name="delivery_type"),
         CheckConstraint("payment_status IN ('PAGO','PENDENTE')", name="payment_status"),
         CheckConstraint("quantity > 0", name="quantity_positive"),
@@ -49,6 +54,8 @@ class Sale(IdMixin, TimestampMixin, VersionMixin, AuthorMixin, Base):
     company_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("companies.id", ondelete="RESTRICT"))
     customer_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("customers.id", ondelete="RESTRICT"))
     sale_date: Mapped[date] = mapped_column(Date, nullable=False)
+    product_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    product_kind: Mapped[str] = mapped_column(String(12), nullable=False)
     unit_price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     quantity: Mapped[int] = mapped_column(Integer, nullable=False)
     subtotal: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
@@ -61,4 +68,6 @@ class Sale(IdMixin, TimestampMixin, VersionMixin, AuthorMixin, Base):
 
     company: Mapped[Company | None] = relationship(lazy="joined")
     customer: Mapped[Customer | None] = relationship(lazy="joined")
+    product: Mapped[Product] = relationship(lazy="joined", primaryjoin="Sale.product_id == Product.id",
+                                            foreign_keys=[product_id], viewonly=True)
     creator: Mapped[User | None] = relationship(lazy="joined", foreign_keys="Sale.created_by", viewonly=True)

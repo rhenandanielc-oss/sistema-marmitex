@@ -21,6 +21,20 @@ class DeliveryType(StrEnum):
     OBRA = "OBRA"
 
 
+class ProductKind(StrEnum):
+    """Classe do item vendido. Só MARMITA conta como marmita nos indicadores."""
+
+    MARMITA = "MARMITA"          # almoço / janta
+    CAFE_MANHA = "CAFE_MANHA"    # café da manhã
+    CAFE_TARDE = "CAFE_TARDE"    # café da tarde
+    BEBIDA = "BEBIDA"            # refrigerante etc. (pode ser brinde: preço 0)
+    OUTRO = "OUTRO"
+
+
+# Itens que podem sair com preço 0 (brinde).
+GIFTABLE_KINDS = frozenset({ProductKind.BEBIDA, ProductKind.OUTRO})
+
+
 class PaymentStatus(StrEnum):
     PAGO = "PAGO"
     PENDENTE = "PENDENTE"

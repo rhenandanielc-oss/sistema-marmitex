@@ -10,6 +10,7 @@ from app.core import clock
 from app.core.permissions import AdminUser, DbSession
 from app.models import Company, Cost, Customer, Sale
 from app.models.enums import BuyerType, CostType, DeliveryType, PaymentStatus
+from app.repositories import financial_repo
 from app.schemas.common import Ref, SortOrder
 from app.schemas.entries import BuyerRef, PeriodOut, SaleRead
 from app.schemas.reports import (
@@ -27,6 +28,7 @@ from app.schemas.reports import (
     HistoryPage,
     HistorySale,
     HistoryTotals,
+    ItemTotal,
     SalesByCompanyDailyOut,
     Subtotal,
     SummaryOut,
@@ -103,7 +105,8 @@ def get_history(
 @dashboard.get("/summary", response_model=SummaryOut, summary="Indicadores gerais do período")
 def summary(admin: AdminUser, db: DbSession, period: PeriodDep) -> SummaryOut:
     s = fs.summary(db, period)
-    return SummaryOut(period=_period_out(period), **s.__dict__)
+    items = financial_repo.items_by_product(db, period.start_date, period.end_date)
+    return SummaryOut(period=_period_out(period), items=[ItemTotal(**i) for i in items], **s.__dict__)
 
 
 @dashboard.get("/daily", response_model=DailyOut, summary="Série diária (receita, custos, lucro, acumulados)")
@@ -154,6 +157,9 @@ def _buyer_dashboard(db: DbSession, buyer_type: str, buyer_id: int, period: Peri
         revenue=r.revenue, quantity=r.quantity, sales_count=r.sales_count, average_ticket=r.average_ticket,
         average_price_per_meal=r.average_price_per_meal, revenue_share_percent=r.revenue_share_percent,
         pending_revenue=r.pending_revenue,
+        items=[ItemTotal(**i) for i in financial_repo.items_by_product(
+            db, period.start_date, period.end_date,
+            **{"company_id" if buyer_type == BuyerType.COMPANY else "customer_id": buyer_id})],
         daily=[BuyerDailyItem(date=day, revenue=t.revenue, quantity=t.quantity, sales_count=t.sales_count)
                for day, t in d.daily],
         recent_sales=[SaleRead.from_model(s) for s in d.recent_sales],

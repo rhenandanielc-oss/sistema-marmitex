@@ -14,6 +14,7 @@ class Company(IdMixin, TimestampMixin, VersionMixin, AuthorMixin, Base):
         CheckConstraint("length(trim(name)) >= 2", name="name_min_length"),
         CheckConstraint("billing_cycle IN ('QUINZENAL','MENSAL')", name="billing_cycle"),
         CheckConstraint("default_delivery_type IN ('RETIRADA','ENTREGA','OBRA')", name="default_delivery_type"),
+        CheckConstraint("default_payment_status IN ('PAGO','PENDENTE')", name="default_payment_status"),
         CheckConstraint("cnpj ~ '^[0-9]{14}$'", name="cnpj_digits"),
         Index("uq_companies_name_lower", func.lower(text("name")), unique=True),
         Index("uq_companies_cnpj", "cnpj", unique=True, postgresql_where=text("cnpj IS NOT NULL")),
@@ -29,6 +30,8 @@ class Company(IdMixin, TimestampMixin, VersionMixin, AuthorMixin, Base):
     location: Mapped[str | None] = mapped_column(String(150))
     default_delivery_type: Mapped[str] = mapped_column(String(10), nullable=False, default="OBRA",
                                                        server_default="OBRA")
+    default_payment_status: Mapped[str] = mapped_column(String(10), nullable=False, default="PENDENTE",
+                                                        server_default="PENDENTE")
     billing_cycle: Mapped[str] = mapped_column(String(20), nullable=False, default="MENSAL",
                                                server_default="MENSAL")
     start_date: Mapped[date | None] = mapped_column(Date)
