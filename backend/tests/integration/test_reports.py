@@ -206,7 +206,9 @@ def test_history_all(api, ref):  # HIS-01
     assert dates == sorted(dates, reverse=True)
     sale = next(i for i in body["items"] if i["kind"] == "SALE" and i["date"] == "2026-09-15")
     assert sale["sale"] == {"buyer": {"type": "COMPANY", "id": ref.company_b["id"], "name": "Empresa B"},
-                            "quantity": 25, "unit_price": "20.00", "subtotal": "500.00",
+                            "product": {"id": sale["sale"]["product"]["id"], "name": "Almoço/Janta",
+                                        "kind": "MARMITA"},
+                            "is_gift": False, "quantity": 25, "unit_price": "20.00", "subtotal": "500.00",
                             "delivery_type": "OBRA", "payment_status": "PENDENTE"}
     assert sale["cost"] is None and sale["amount"] == "500.00"
     cost = next(i for i in body["items"] if i["kind"] == "COST" and i["date"] == "2026-09-05")

@@ -5,6 +5,7 @@ import { api, errorMessage } from '../../api/client'
 import { useCompanyOptions, useCustomerOptions } from '../../api/hooks'
 import type { ByBuyer, Daily, SalesByCompanyDaily, Summary } from '../../api/types'
 import { ChartCard, COLORS, DailyBars, DailyLines, RankingBars, SERIES, type Row, type SeriesSpec } from '../../components/charts'
+import { ItemsCard } from '../../components/ItemsCard'
 import { Kpi } from '../../components/Kpi'
 import { Card, ErrorBox, Loading, PageHeader, Select, Table, Td, Th } from '../../components/ui'
 import { BUYER_TYPE_LABELS, formatDate, formatInt, formatMoney, formatPercent, isNegative } from '../../lib/format'
@@ -46,7 +47,7 @@ function SummaryKpis({ s }: { s: Summary }) {
         hint={`Empresas ${formatMoney(s.revenue_by_buyer_type.COMPANY)} · Clientes ${formatMoney(s.revenue_by_buyer_type.CUSTOMER)}`} />
       <Kpi label="Custos totais" value={formatMoney(s.total_costs)}
         hint={`Fixos ${formatMoney(s.fixed_costs)} · Diários ${formatMoney(s.daily_costs)}`} />
-      <Kpi label="Quantidade de marmitas" value={formatInt(s.quantity)}
+      <Kpi label="Marmitas (almoço/janta)" value={formatInt(s.quantity)}
         hint={`Empresas ${formatInt(s.quantity_by_buyer_type.COMPANY)} · Clientes ${formatInt(s.quantity_by_buyer_type.CUSTOMER)}`} />
       <Kpi label="Custos fixos" value={formatMoney(s.fixed_costs)} />
       <Kpi label="Custos diários" value={formatMoney(s.daily_costs)} />
@@ -56,7 +57,7 @@ function SummaryKpis({ s }: { s: Summary }) {
         hint={<Link className="text-brand-700 hover:underline"
           to={`/historico?tipo=SALE&pagamento=PENDENTE&inicio=${s.period.start_date}&fim=${s.period.end_date}`}>Ver vendas pendentes</Link>} />
       <Kpi label="Ticket médio" value={formatMoney(s.average_ticket)}
-        hint={s.average_ticket === null ? 'Sem vendas no período' : `${formatInt(s.sales_count)} venda(s) · preço médio ${formatMoney(s.average_price_per_meal)}`} />
+        hint={s.average_ticket === null ? 'Sem vendas no período' : `${formatInt(s.sales_count)} pedido(s) · preço médio ${formatMoney(s.average_price_per_meal)}`} />
     </div>
   )
 }
@@ -154,6 +155,7 @@ function GeneralDashboard() {
       {error && <ErrorBox message={errorMessage(error)} />}
       {summary.isLoading && <Loading />}
       {summary.data && <SummaryKpis s={summary.data} />}
+      {summary.data && <ItemsCard items={summary.data.items ?? []} className="mb-6" />}
       {daily.data && (
         <div className="flex flex-col gap-6">
           <ChartCard title="Acumulado no período" subtitle="receita, custos e lucro líquido somados dia a dia" rows={rows}

@@ -215,6 +215,17 @@ Ações: `LOGIN_SUCCESS`, `LOGIN_FAILED`, `LOGOUT`, `CREATE`, `UPDATE`, `ACTIVAT
 
 ---
 
+### 3.9 `products`, `buyer_prices`, `whatsapp_contacts` (migration 0005)
+
+* `products`: `name` (único sem diferenciar maiúsculas), `kind` (CHECK: MARMITA, CAFE_MANHA, CAFE_TARDE, BEBIDA, OUTRO), `default_price ≥ 0`, `sort_order`, `is_active`, `version`, autoria. Unique `(id, kind)` para a FK composta das vendas.
+* `sales`: novas colunas `product_id` e `product_kind` (FK composta → `products(id, kind)`), `unit_price ≥ 0` (brinde). Vendas antigas viraram Almoço/Janta.
+* `buyer_prices`: preço combinado por comprador × item (`unit_price ≥ 0`, comprador único, índices únicos parciais por empresa/cliente). Semeado com o preço da venda mais recente de cada comprador.
+* `whatsapp_contacts`: `label`, `match_key` único (`tel:<dígitos sem 55>` ou `nome:<normalizado>`), comprador único.
+* `companies`/`customers`: `default_payment_status` (PENDENTE por padrão).
+* A 0005 também corrige os nomes de CHECK duplicados criados pela 0004 (`ck_sales_ck_sales_…`); um teste compara os nomes no banco com os modelos.
+
+Itens iniciais: Almoço/Janta (R$ 20,00), Café da manhã (R$ 10,00), Café da tarde (R$ 10,00), Refrigerante (R$ 0,00 — brinde). Preços ajustáveis em *Itens*.
+
 ## 4. Dados iniciais (seed via migration)
 
 Categorias de custo, todas ativas:

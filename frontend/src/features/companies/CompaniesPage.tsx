@@ -12,6 +12,7 @@ import { ActiveBadge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading,
   Select, Table, Td, Textarea, Th } from '../../components/ui'
 import { applyServerErrors, blankToNull } from '../../lib/forms'
 import { BILLING_CYCLE_LABELS, formatCnpj, formatDate } from '../../lib/format'
+import { BuyerExtras } from '../buyers/BuyerExtras'
 import { useRegistry, useSaveRegistry } from '../registry'
 
 const schema = z.object({
@@ -20,6 +21,7 @@ const schema = z.object({
   cnpj: z.string().max(18),
   location: z.string().max(150),
   default_delivery_type: z.enum(['RETIRADA', 'ENTREGA', 'OBRA']),
+  default_payment_status: z.enum(['PAGO', 'PENDENTE']),
   contact_name: z.string().max(120),
   phone: z.string().max(20),
   email: z.string().max(254).refine((v) => v === '' || /^\S+@\S+\.\S+$/.test(v), 'E-mail inválido.'),
@@ -35,6 +37,7 @@ function toForm(c?: Company): FormValues {
   return {
     name: c?.name ?? '', trade_name: c?.trade_name ?? '', cnpj: c?.cnpj ?? '', location: c?.location ?? '',
     default_delivery_type: c?.default_delivery_type ?? 'OBRA',
+    default_payment_status: c?.default_payment_status ?? 'PENDENTE',
     contact_name: c?.contact_name ?? '', phone: c?.phone ?? '', email: c?.email ?? '',
     billing_cycle: c?.billing_cycle ?? 'MENSAL', start_date: c?.start_date ?? '', payment_date: c?.payment_date ?? '',
     notes: c?.notes ?? '',
@@ -92,6 +95,13 @@ function CompanyForm({ company, onClose }: { company?: Company; onClose: () => v
             {DELIVERY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </Select>
         </Field>
+        <Field label="Pagamento padrão" htmlFor="default_payment_status" required
+          error={errors.default_payment_status?.message} hint="Quem paga na hora: Pago. Quem acerta depois: Pendente.">
+          <Select id="default_payment_status" {...register('default_payment_status')}>
+            <option value="PENDENTE">Pendente (paga depois)</option>
+            <option value="PAGO">Pago (paga na hora)</option>
+          </Select>
+        </Field>
         <Field label="Nome do contato" htmlFor="contact_name" error={errors.contact_name?.message}>
           <Input id="contact_name" {...register('contact_name')} />
         </Field>
@@ -129,6 +139,7 @@ export function CompaniesPage() {
   const [delivery, setDelivery] = useState('')
   const r = useRegistry<Company>('companies', 'Empresa', { billing_cycle: cycle, delivery_type: delivery })
   const [editing, setEditing] = useState<Company | 'new' | null>(null)
+  const [extras, setExtras] = useState<Company | null>(null)
   const data = r.list.data
 
   return (
@@ -180,6 +191,7 @@ export function CompaniesPage() {
                     <Td><ActiveBadge active={c.is_active} /></Td>
                     <Td className="whitespace-nowrap text-right">
                       <Link to={`/dashboard?empresa=${c.id}`} className="mr-2 text-sm text-brand-600 hover:underline">Dashboard</Link>
+                      <Button variant="ghost" onClick={() => setExtras(c)}>Preços e WhatsApp</Button>
                       <Button variant="ghost" onClick={() => setEditing(c)}>Editar</Button>
                       <Button variant="ghost" onClick={() => r.toggle.mutate(c)} disabled={r.toggle.isPending}>
                         {c.is_active ? 'Desativar' : 'Ativar'}
@@ -194,6 +206,7 @@ export function CompaniesPage() {
         )}
       </Card>
       {editing && <CompanyForm company={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}
+      {extras && <BuyerExtras buyerType="COMPANY" buyerId={extras.id} name={extras.name} onClose={() => setExtras(null)} />}
     </>
   )
 }

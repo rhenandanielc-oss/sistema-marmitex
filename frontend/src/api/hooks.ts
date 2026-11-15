@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { api } from './client'
-import type { Category, Company, Customer, Page } from './types'
+import type { Category, Company, Customer, Page, Product } from './types'
 
 /** Listas para seleção em lançamentos e filtros. `onlyActive` = somente ativos (novos lançamentos). */
 export function useCompanyOptions(onlyActive: boolean) {
@@ -28,4 +28,11 @@ export function useCategoryOptions(onlyActive: boolean) {
 }
 
 /** Chaves invalidadas após qualquer lançamento (ARCHITECTURE.md seção 6). */
-export const ENTRY_KEYS = [['sales'], ['costs'], ['history'], ['dashboard']] as const
+export const ENTRY_KEYS = [['sales'], ['costs'], ['history'], ['dashboard'], ['orders']] as const
+
+export function useProducts(onlyActive = true) {
+  return useQuery({
+    queryKey: ['products', 'options', onlyActive],
+    queryFn: () => api.get<Page<Product>>('/products', { page_size: 100, active: onlyActive ? true : undefined }),
+  })
+}

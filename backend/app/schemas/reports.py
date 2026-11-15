@@ -4,12 +4,14 @@ from datetime import date
 from typing import Literal
 
 from app.schemas.common import MoneyOut, OptionalMoneyOut, OutputModel, Ref
-from app.schemas.entries import BuyerRef, PeriodOut, SaleRead
+from app.schemas.entries import BuyerRef, PeriodOut, ProductRef, SaleRead
 
 # ---------- Histórico ----------
 
 class HistorySale(OutputModel):
     buyer: BuyerRef
+    product: ProductRef
+    is_gift: bool
     quantity: int
     unit_price: MoneyOut
     subtotal: MoneyOut

@@ -5,6 +5,7 @@ import { api, errorMessage } from '../../api/client'
 import type { BuyerDashboard as BuyerDashboardData, BuyerType } from '../../api/types'
 import { ChartCard, COLORS, DailyBars, type Row } from '../../components/charts'
 import { DeliveryBadge, PaymentBadge } from '../../components/badges'
+import { ItemsCard } from '../../components/ItemsCard'
 import { Kpi } from '../../components/Kpi'
 import { ActiveBadge, Button, Card, ErrorBox, Loading, PageHeader, Table, Td, Th } from '../../components/ui'
 import { BILLING_CYCLE_LABELS, BUYER_TYPE_LABELS, formatDate, formatInt, formatMoney, formatPercent,
@@ -53,7 +54,7 @@ export function BuyerDashboard({ type, id }: { type: BuyerType; id: string }) {
           <div className="mb-6 grid grid-cols-5 gap-4">
             <Kpi label="Faturamento" emphasis value={formatMoney(d.revenue)}
               hint={`${formatPercent(d.revenue_share_percent)} da receita total`} />
-            <Kpi label="Marmitas" value={formatInt(d.quantity)} hint={`${formatInt(d.sales_count)} venda(s)`} />
+            <Kpi label="Marmitas" value={formatInt(d.quantity)} hint={`${formatInt(d.sales_count)} pedido(s)`} />
             <Kpi label="A receber" value={formatMoney(d.pending_revenue)}
               hint={<Link to={`${historyLink}&pagamento=PENDENTE`} className="text-brand-700 hover:underline">Ver vendas pendentes</Link>} />
             <Kpi label="Ticket médio" value={formatMoney(d.average_ticket)} hint={`Preço médio por marmita ${formatMoney(d.average_price_per_meal)}`} />
@@ -61,6 +62,7 @@ export function BuyerDashboard({ type, id }: { type: BuyerType; id: string }) {
               tone={change === null ? 'default' : isNegative(change) ? 'negative' : 'positive'}
               hint={`Anterior (${formatDate(d.comparison.previous_period.start_date)} a ${formatDate(d.comparison.previous_period.end_date)}): ${formatMoney(d.comparison.revenue)}`} />
           </div>
+          <ItemsCard items={d.items ?? []} className="mb-6" />
           <div className="mb-6 grid grid-cols-2 gap-6">
             <ChartCard title="Faturamento diário" rows={rows} xKey="date" xLabel="Data" empty={noSales}
               series={[{ key: 'revenue', label: 'Faturamento', color: COLORS.revenue }]}>

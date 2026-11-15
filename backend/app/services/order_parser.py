@@ -239,6 +239,7 @@ def extract_items(text: str, reference_year: int | None = None) -> Extraction:
 
 def _assign(result: Extraction, kind: str, qty: int) -> None:
     if kind == "CAFE_AMBIGUO":
-        result.reasons.append(f"\"{qty} café/lanche\" sem dizer se é da manhã ou da tarde — escolha na folha")
+        result.reasons.append(f"\"{qty} café/lanche\" sem dizer se é da manhã ou da tarde — "
+                              "digite em Café da manhã ou Café da tarde")
         return
     result.add(kind, qty)

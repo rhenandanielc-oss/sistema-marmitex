@@ -58,7 +58,7 @@ Implementação: `backend/app/services/financial_engine.py` (funções puras) + 
 ## 3. Venda
 
 * **R-VEN-1** — `SUBTOTAL = PRECO_UNITARIO × QUANTIDADE`, calculado no backend. Valor enviado para `subtotal` é rejeitado.
-* **R-VEN-2** — `0 < PRECO_UNITARIO ≤ 9999.99`, com no máximo 2 casas decimais.
+* **R-VEN-2** — `0 < PRECO_UNITARIO ≤ 9999.99`, com no máximo 2 casas decimais. Exceção: **brinde** (R-VEN-12).
 * **R-VEN-3** — `QUANTIDADE` inteira, `1 ≤ QUANTIDADE ≤ 10000`.
 * **R-VEN-4** — Data: o ADMIN escolhe a data da venda (para lançar vendas esquecidas). Se omitida, o servidor usa hoje. Nunca pode ser futura. Toda alteração de data é auditada.
 * **R-VEN-5** — Comprador: exatamente um entre empresa e cliente avulso. O comprador deve existir e estar ativo.
@@ -68,6 +68,9 @@ Implementação: `backend/app/services/financial_engine.py` (funções puras) + 
 * **R-VEN-9** — Tipo de recebimento: `RETIRADA`, `ENTREGA` ou `OBRA`. Se omitido, usa o recebimento padrão do cadastro do comprador. Informativo (separação/filtros); não altera valores.
 * **R-VEN-10** — Situação de pagamento: `PENDENTE` (padrão) ou `PAGO`, alterável pelo ADMIN a qualquer momento (auditado).
 * **R-VEN-11** — A **receita reconhece todas as vendas**, pagas ou pendentes (regime de competência): o pagamento **não** altera receita, custos, lucro nem médias.
+* **R-VEN-12** — Cada venda é de um **item** (Almoço/Janta, Café da manhã, Café da tarde, Bebida, Outro). Preço `0` (brinde) só é aceito para itens do tipo Bebida ou Outro; o brinde entra na quantidade do item, com receita zero.
+* **R-VEN-13** — Preço sugerido = preço combinado do comprador para o item, senão o preço padrão do item. O preço gravado na venda não muda se o combinado mudar depois.
+* **R-VEN-14** — Pedidos do Dia gravam a quantidade **absoluta** por comprador × item × dia: o servidor compara com o que já existe e só cria, ajusta ou exclui a diferença (salvar de novo não duplica). Reduções desfazem primeiro as linhas mais recentes.
 * **F-19 — A receber** = Σ subtotal das vendas `PENDENTE` no período/filtro. Indicador informativo, exibido no dashboard geral, por comprador e no histórico.
 
 ## 4. Custo
@@ -90,15 +93,15 @@ Para um período `P`, considerando **todas** as vendas (empresas + clientes avul
 | Código | Indicador | Fórmula |
 |---|---|---|
 | **F-01** | Receita Total | `RECEITA = Σ subtotal` das vendas em `P` |
-| **F-02** | Quantidade de Marmitas | `QTD = Σ quantity` das vendas em `P` |
+| **F-02** | Quantidade de Marmitas | `QTD = Σ quantity` das vendas do item **Almoço/Janta** em `P` (cafés e bebidas são contados à parte, por item) |
 | **F-03** | Custos Diários | `CD = Σ amount` dos custos `CUSTO_DIARIO` em `P` |
 | **F-04** | Custos Fixos | `CF = Σ amount` dos custos `CUSTO_FIXO` em `P` |
 | **F-05** | Custos Totais | `CT = CF + CD` |
 | **F-06** | **Lucro Líquido Geral** | `LUCRO = RECEITA − CT` (pode ser negativo) |
 | **F-07** | Custo Médio por Marmita | `CMM = CT ÷ QTD`, arredondado; **`null` quando `QTD = 0`** |
-| **F-08** | Número de Vendas | `NV = quantidade de lançamentos de venda` em `P` |
+| **F-08** | Número de Pedidos | `NV = nº de pares distintos (comprador, dia)` com vendas em `P` — um pedido com vários itens conta 1 |
 | **F-09** | Ticket Médio | `TM = RECEITA ÷ NV`, arredondado; **`null` quando `NV = 0`** |
-| **F-10** | Preço Médio por Marmita | `PM = RECEITA ÷ QTD`, arredondado; **`null` quando `QTD = 0`** |
+| **F-10** | Preço Médio por Marmita | `PM = receita de Almoço/Janta ÷ QTD`, arredondado; **`null` quando `QTD = 0`** |
 | **F-11** | Margem Líquida (%) | `MARGEM = LUCRO ÷ RECEITA × 100`, arredondada; **`null` quando `RECEITA = 0`** |
 
 Receita e quantidade também são apresentadas separadas por tipo de comprador (`Empresas` e `Clientes avulsos`), cuja soma é igual ao total.
@@ -189,6 +192,7 @@ Custos sem vendas (05/09 a 05/09): RECEITA = 0.00, CT = 300.00, LUCRO = −300.0
 | Data | Alteração | Autor |
 |---|---|---|
 | 2026-10-02 | Versão inicial das regras (Fase 0) | Claude Code |
+| 2026-11-15 | Itens (R-VEN-12), brinde, preço combinado (R-VEN-13), Pedidos do Dia (R-VEN-14); F-02 só Almoço/Janta; F-08 conta pedidos (comprador × dia); F-10 usa a receita de marmitas | Claude Code |
 | 2026-10-02 | Tipo de recebimento (R-VEN-9), situação de pagamento (R-VEN-10/11) e indicador "A receber" (F-19) | Claude Code |
 | 2026-10-02 | Correção do negócio: custos são gerais — removidos rateio e lucro por comprador; por comprador apenas faturamento (seção 6). Adicionados custos acumulados (R-CUS-7, R-CUS-8) | Claude Code |
 | 2026-10-02 | Revisão com o negócio: clientes avulsos independentes das empresas; venda com comprador único; lucro líquido geral (empresas + clientes) e por comprador via rateio por marmita com maior resto (seção 6); data de venda/custo escolhida pelo ADMIN; período `last_month`; margem líquida; R-CUS-5 validada | Claude Code |

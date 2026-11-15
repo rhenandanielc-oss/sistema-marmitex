@@ -4,11 +4,12 @@ import { useAuth } from '../auth/AuthContext'
 import { Button, cx } from '../components/ui'
 
 const SECTIONS: { title: string; links: { to: string; label: string }[] }[] = [
+  { title: 'Dia a dia', links: [{ to: '/pedidos', label: 'Pedidos do Dia' }] },
   { title: 'Visão geral', links: [{ to: '/dashboard', label: 'Dashboard' }] },
   {
     title: 'Lançamentos',
     links: [
-      { to: '/lancamentos/vendas', label: 'Vendas' },
+      { to: '/lancamentos/vendas', label: 'Vendas (avulsas)' },
       { to: '/lancamentos/custos', label: 'Custos' },
     ],
   },
@@ -18,6 +19,7 @@ const SECTIONS: { title: string; links: { to: string; label: string }[] }[] = [
     links: [
       { to: '/cadastros/empresas', label: 'Empresas' },
       { to: '/cadastros/clientes', label: 'Clientes avulsos' },
+      { to: '/cadastros/itens', label: 'Itens' },
       { to: '/cadastros/categorias', label: 'Tipos de custo' },
     ],
   },

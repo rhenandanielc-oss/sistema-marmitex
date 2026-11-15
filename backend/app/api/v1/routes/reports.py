@@ -12,7 +12,7 @@ from app.models import Company, Cost, Customer, Sale
 from app.models.enums import BuyerType, CostType, DeliveryType, PaymentStatus
 from app.repositories import financial_repo
 from app.schemas.common import Ref, SortOrder
-from app.schemas.entries import BuyerRef, PeriodOut, SaleRead
+from app.schemas.entries import BuyerRef, PeriodOut, ProductRef, SaleRead
 from app.schemas.reports import (
     BuyerDailyItem,
     BuyerDashboardOut,
@@ -83,6 +83,9 @@ def get_history(
             s: Sale = entity
             items.append(HistoryItem(kind="SALE", id=s.id, date=s.sale_date, amount=s.subtotal, cost=None,
                                      sale=HistorySale(buyer=_buyer_ref(s), quantity=s.quantity,
+                                                      product=ProductRef(id=s.product.id, name=s.product.name,
+                                                                         kind=s.product.kind),
+                                                      is_gift=s.unit_price == 0,
                                                       unit_price=s.unit_price, subtotal=s.subtotal,
                                                       delivery_type=s.delivery_type,
                                                       payment_status=s.payment_status)))

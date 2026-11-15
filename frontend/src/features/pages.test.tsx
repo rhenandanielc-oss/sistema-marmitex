@@ -11,6 +11,8 @@ const nbsp = (s: string | null) => (s ?? '').replace(/\u00a0/g, ' ')
 const COMPANY = { id: 7, name: 'Construtora Alfa', location: 'Obra Centro', is_active: true, version: 1, default_delivery_type: 'OBRA' }
 const INACTIVE = { id: 8, name: 'Empresa Antiga', location: null, is_active: false, version: 1, default_delivery_type: 'OBRA' }
 const CUSTOMER = { id: 3, name: 'João da Obra', location: null, is_active: true, version: 1, default_delivery_type: 'ENTREGA' }
+const MEAL = { id: 1, name: 'Almoço/Janta', kind: 'MARMITA', default_price: '20.00', sort_order: 1, is_active: true, version: 1 }
+const SODA = { id: 4, name: 'Refrigerante', kind: 'BEBIDA', default_price: '0.00', sort_order: 4, is_active: true, version: 1 }
 const TOTALS = { sales_total: '0.00', sales_quantity: 0, sales_count: 0, sales_pending_total: '0.00', costs_total: '0.00', costs_count: 0 }
 
 describe('Vendas (FE-02, FE-03, FE-04)', () => {
@@ -21,6 +23,8 @@ describe('Vendas (FE-02, FE-03, FE-04)', () => {
       if (p === '/api/v1/companies') return { body: page([COMPANY, INACTIVE]) }
       if (p === '/api/v1/customers') return { body: page([CUSTOMER]) }
       if (p === '/api/v1/history') return { body: { ...page([]), totals: TOTALS } }
+      if (p === '/api/v1/products') return { body: page([MEAL, SODA]) }
+      if (p === '/api/v1/buyer-prices') return { body: [] }
       if (p === '/api/v1/sales' && init.method === 'POST') return saleResponse
       if (p === '/api/v1/sales') return { body: page([]) }
       return undefined
@@ -41,7 +45,8 @@ describe('Vendas (FE-02, FE-03, FE-04)', () => {
   it('envia a venda com data escolhida e mostra o subtotal calculado pelo servidor', async () => {
     const { calls } = setup({
       status: 201,
-      body: { id: 1, buyer: { type: 'COMPANY', id: 7, name: 'Construtora Alfa' }, quantity: 40, subtotal: '740.00' },
+      body: { id: 1, buyer: { type: 'COMPANY', id: 7, name: 'Construtora Alfa' }, product: MEAL, quantity: 40,
+        subtotal: '740.00' },
     })
     renderApp(<SalesPage />)
     const select = await screen.findByLabelText(/^Empresa/, { selector: 'select' })
@@ -56,14 +61,15 @@ describe('Vendas (FE-02, FE-03, FE-04)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Registrar venda' }))
     expect(nbsp((await screen.findByRole('status')).textContent)).toContain('R$ 740,00')
     const post = calls.find((c) => c.method === 'POST')!
-    expect(post.body).toEqual({ buyer_type: 'COMPANY', company_id: 7, customer_id: null, unit_price: '18.50',
+    expect(post.body).toEqual({ buyer_type: 'COMPANY', company_id: 7, customer_id: null, product_id: 1, unit_price: '18.50',
       quantity: 40, sale_date: '2026-09-29', delivery_type: 'OBRA', payment_status: 'PENDENTE', notes: null })
   })
 
   it('recebimento vem do cadastro do cliente e o pagamento pode ser marcado', async () => {
     const { calls } = setup({
       status: 201,
-      body: { id: 2, buyer: { type: 'CUSTOMER', id: 3, name: 'João da Obra' }, quantity: 1, subtotal: '22.00' },
+      body: { id: 2, buyer: { type: 'CUSTOMER', id: 3, name: 'João da Obra' }, product: MEAL, quantity: 1,
+        subtotal: '22.00' },
     })
     renderApp(<SalesPage />)
     await screen.findByLabelText(/^Empresa/, { selector: 'select' })
@@ -72,6 +78,7 @@ describe('Vendas (FE-02, FE-03, FE-04)', () => {
     await waitFor(() => expect(within(select).getByText('João da Obra')).toBeInTheDocument())
     await userEvent.selectOptions(select, '3')
     await waitFor(() => expect(screen.getByLabelText(/^Recebimento/, { selector: 'select#new-delivery' })).toHaveValue('ENTREGA'))
+    await userEvent.clear(screen.getByLabelText(/Preço unitário/))
     await userEvent.type(screen.getByLabelText(/Preço unitário/), '22')
     await userEvent.type(screen.getByLabelText(/Quantidade/), '1')
     await userEvent.click(screen.getByLabelText('Pago'))
@@ -88,6 +95,7 @@ describe('Vendas (FE-02, FE-03, FE-04)', () => {
     const select = await screen.findByLabelText(/^Empresa/, { selector: 'select' })
     await waitFor(() => expect(within(select).getByText(/Construtora Alfa/)).toBeInTheDocument())
     await userEvent.selectOptions(select, '7')
+    await userEvent.clear(screen.getByLabelText(/Preço unitário/))
     await userEvent.type(screen.getByLabelText(/Preço unitário/), '10')
     await userEvent.type(screen.getByLabelText(/Quantidade/), '1')
     await userEvent.click(screen.getByRole('button', { name: 'Registrar venda' }))

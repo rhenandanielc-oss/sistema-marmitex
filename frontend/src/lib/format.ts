@@ -80,3 +80,14 @@ export function formatCnpj(value: string | null | undefined): string {
   if (value.length !== 14) return value
   return `${value.slice(0, 2)}.${value.slice(2, 5)}.${value.slice(5, 8)}/${value.slice(8, 12)}-${value.slice(12)}`
 }
+
+export const PRODUCT_KIND_LABELS: Record<string, string> = {
+  MARMITA: 'Almoço/Janta',
+  CAFE_MANHA: 'Café da manhã',
+  CAFE_TARDE: 'Café da tarde',
+  BEBIDA: 'Bebida (refrigerante, suco…)',
+  OUTRO: 'Outro',
+}
+
+/** Itens que podem sair de brinde (preço 0). */
+export const GIFTABLE_KINDS = new Set(['BEBIDA', 'OUTRO'])

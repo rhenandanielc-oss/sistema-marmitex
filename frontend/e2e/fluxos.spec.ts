@@ -18,8 +18,10 @@ async function login(page: Page) {
   await page.getByLabel('E-mail').fill(EMAIL)
   await page.getByLabel('Senha').fill(PASSWORD)
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page).toHaveURL(/\/dashboard/)
+  await expect(page).toHaveURL(/\/pedidos/)
 }
+
+const menu = (page: Page) => page.getByRole('navigation', { name: 'Menu principal' })
 
 async function apiGet(page: Page, path: string) {
   const token = await page.evaluate(() => sessionStorage.getItem('marmitex.token'))
@@ -40,7 +42,7 @@ test('cadastro, vendas para empresa e cliente, histórico e dashboard', async ({
   const customer = `Cliente E2E ${RUN}`
   await login(page)
 
-  await page.getByRole('link', { name: 'Empresas' }).click()
+  await menu(page).getByRole('link', { name: 'Empresas' }).click()
   await page.getByRole('button', { name: 'Nova empresa' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.locator('#name').fill(company)
@@ -51,13 +53,13 @@ test('cadastro, vendas para empresa e cliente, histórico e dashboard', async ({
   await page.getByRole('button', { name: 'Salvar' }).click()
   await expect(page.getByRole('status').last()).toContainText('Empresa cadastrada')
 
-  await page.getByRole('link', { name: 'Clientes avulsos' }).click()
+  await menu(page).getByRole('link', { name: 'Clientes avulsos' }).click()
   await page.getByRole('button', { name: 'Novo cliente' }).click()
   await page.getByRole('dialog').locator('#name').fill(customer)
   await page.getByRole('button', { name: 'Salvar' }).click()
   await expect(page.getByRole('status').last()).toContainText('Cliente cadastrado')
 
-  await page.getByRole('link', { name: 'Vendas' }).click()
+  await menu(page).getByRole('link', { name: /^Vendas/ }).click()
   await selectOptionByText(page, '#new-buyer', company)
   await page.getByLabel(/Preço unitário/).fill('18,50')
   await page.getByLabel(/Quantidade/).fill('40')
@@ -104,14 +106,14 @@ test('cadastro, vendas para empresa e cliente, histórico e dashboard', async ({
 test('novo tipo de custo, custos somando no acumulado', async ({ page }) => {
   const category = `Descartáveis ${RUN}`
   await login(page)
-  await page.getByRole('link', { name: 'Tipos de custo' }).click()
+  await menu(page).getByRole('link', { name: 'Tipos de custo' }).click()
   await page.getByRole('button', { name: 'Novo tipo de custo' }).click()
   await page.getByRole('dialog').locator('#name').fill(category)
   await page.getByRole('dialog').locator('#cost_type').selectOption('CUSTO_DIARIO')
   await page.getByRole('button', { name: 'Salvar' }).click()
   await expect(page.getByRole('status').last()).toContainText('Tipo de custo cadastrado')
 
-  await page.getByRole('link', { name: 'Custos' }).click()
+  await menu(page).getByRole('link', { name: 'Custos' }).click()
   const totalCard = page.getByText('Custos totais no mês').locator('..')
   await expect(totalCard).not.toContainText('—')
   const before = (await apiGet(page, '/costs/summary')).total_costs as string
@@ -132,14 +134,14 @@ test('novo tipo de custo, custos somando no acumulado', async ({ page }) => {
 test('venda esquecida com data de ontem e empresa desativada fora do lançamento', async ({ page }) => {
   const company = `Empreiteira Antiga ${RUN}`
   await login(page)
-  await page.getByRole('link', { name: 'Empresas' }).click()
+  await menu(page).getByRole('link', { name: 'Empresas' }).click()
   await page.getByRole('button', { name: 'Nova empresa' }).click()
   await page.getByRole('dialog').locator('#name').fill(company)
   await page.getByRole('button', { name: 'Salvar' }).click()
   await expect(page.getByRole('status').last()).toContainText('Empresa cadastrada')
 
   const yesterday = isoDaysAgo(1)
-  await page.getByRole('link', { name: 'Vendas' }).click()
+  await menu(page).getByRole('link', { name: /^Vendas/ }).click()
   await selectOptionByText(page, '#new-buyer', company)
   await page.getByLabel(/Preço unitário/).fill('10,00')
   await page.getByLabel(/Quantidade/).fill('3')
@@ -150,12 +152,12 @@ test('venda esquecida com data de ontem e empresa desativada fora do lançamento
   const sales = await apiGet(page, `/sales?company_id=${companyId}`)
   expect(sales.items[0].sale_date).toBe(yesterday)
 
-  await page.getByRole('link', { name: 'Empresas' }).click()
+  await menu(page).getByRole('link', { name: 'Empresas' }).click()
   await page.getByPlaceholder(/Pesquisar/).fill(company)
   await page.getByRole('row', { name: new RegExp(company) }).getByRole('button', { name: 'Desativar' }).click()
   await expect(page.getByRole('status').last()).toContainText('desativado')
 
-  await page.getByRole('link', { name: 'Vendas' }).click()
+  await menu(page).getByRole('link', { name: /^Vendas/ }).click()
   const select = page.locator('#new-buyer')
   await expect(select.locator('option', { hasText: 'Construtora' }).first()).toBeAttached()
   await expect(select.locator('option', { hasText: company })).toHaveCount(0)
@@ -170,4 +172,57 @@ test('logout invalida a sessão', async ({ page }) => {
   await expect(page).toHaveURL(/\/login/)
   await page.goto('/dashboard')
   await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
+})
+
+test('Pedidos do Dia: digitar, salvar só a diferença e colar do WhatsApp', async ({ page }) => {
+  const tag = `P${RUN}`
+  const company = `Obra Raimundo ${tag}` // ordem alfabética: Obra… antes de Pedreira…
+  const other = `Pedreira Beta ${tag}`
+  await login(page)
+  for (const name of [company, other]) {
+    await menu(page).getByRole('link', { name: 'Empresas' }).click()
+    await page.getByRole('button', { name: 'Nova empresa' }).click()
+    await page.getByRole('dialog').locator('#name').fill(name)
+    await page.getByRole('button', { name: 'Salvar' }).click()
+    await expect(page.getByRole('status').last()).toContainText('Empresa cadastrada')
+  }
+
+  // Contato do WhatsApp ligado à empresa.
+  const row = page.getByRole('row', { name: new RegExp(company) })
+  await row.getByRole('button', { name: 'Preços e WhatsApp' }).click()
+  await page.getByLabel('Nome no WhatsApp ou número').fill(`Raimundo ${RUN}`)
+  await page.getByRole('button', { name: 'Adicionar contato' }).click()
+  await expect(page.getByRole('dialog').getByText(`Raimundo ${RUN}`, { exact: true })).toBeVisible()
+  await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).last().click()
+
+  await menu(page).getByRole('link', { name: 'Pedidos do Dia' }).click()
+  await page.getByPlaceholder('Procurar comprador ou obra…').fill(tag)
+  const cell = page.getByLabel(`Almoço/Janta — ${company}`)
+  await cell.fill('20')
+  await cell.press('Enter')
+  await expect(page.getByLabel(`Almoço/Janta — ${other}`)).toBeFocused()
+  await page.keyboard.type('7')
+  await page.getByRole('button', { name: 'Salvar (2)' }).click()
+  await expect(page.getByRole('status').last()).toContainText('2 comprador(es)')
+
+  // Colar do WhatsApp: o contato conhecido é reconhecido; vai para a folha e só grava ao salvar.
+  await page.getByRole('button', { name: 'Colar do WhatsApp' }).click()
+  const d = new Date()
+  const br = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
+  await page.getByLabel('Mensagens copiadas').fill(`[10:00, ${br}] Raimundo ${RUN}: 22 almoço e 5 café da manhã`)
+  await page.getByRole('button', { name: 'Ler mensagens' }).click()
+  const entry = page.getByTestId('wa-entry')
+  await expect(entry).toContainText('Entendido')
+  await expect(entry.getByLabel('Comprador')).toHaveValue(/COMPANY:\d+/)
+  await page.getByRole('button', { name: 'Colocar na folha' }).click()
+  await expect(cell).toHaveValue('22')
+  await expect(page.getByLabel(`Café da manhã — ${company}`)).toHaveValue('5')
+  await page.getByRole('button', { name: 'Salvar (1)' }).click()
+  await expect(page.getByRole('status').last()).toContainText('1 comprador(es)')
+
+  const day = await apiGet(page, '/orders/day')
+  const saved = day.rows.find((r: { buyer: { name: string } }) => r.buyer.name === company)
+  const meal = day.products.find((p: { kind: string }) => p.kind === 'MARMITA')
+  const cafe = day.products.find((p: { kind: string }) => p.kind === 'CAFE_MANHA')
+  expect(saved.quantities).toEqual({ [meal.id]: 22, [cafe.id]: 5 })
 })

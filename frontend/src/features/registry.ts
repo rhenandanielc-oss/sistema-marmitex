@@ -22,7 +22,9 @@ export function useRegistry<T extends { id: number; version: number; is_active: 
     placeholderData: (previous) => previous,
   })
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: [resource] })
+  // Cadastros mudam a folha de Pedidos do Dia (compradores e itens que aparecem).
+  const invalidate = () => Promise.all([queryClient.invalidateQueries({ queryKey: [resource] }),
+    queryClient.invalidateQueries({ queryKey: ['orders'] })])
 
   const toggle = useMutation({
     mutationFn: (item: T) =>
@@ -50,6 +52,7 @@ export function useSaveRegistry<T>(resource: string) {
   return useMutation({
     mutationFn: ({ id, body }: { id?: number; body: Record<string, unknown> }) =>
       id ? api.patch<T>(`/${resource}/${id}`, body) : api.post<T>(`/${resource}`, body),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [resource] }),
+    onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: [resource] }),
+      queryClient.invalidateQueries({ queryKey: ['orders'] })]),
   })
 }
