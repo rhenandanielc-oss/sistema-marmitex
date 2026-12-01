@@ -5,13 +5,13 @@ Todas as consultas usam intervalo fechado [start, end] e ignoram lançamentos ex
 
 from collections.abc import Sequence
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from sqlalchemy import and_, case, distinct, func, select, tuple_
 from sqlalchemy.orm import Session
 
-from app.models import Company, Cost, Customer, Product, Sale
+from app.models import Company, Cost, Customer, IntegrationOrder, Product, Sale
 from app.models.enums import BuyerType, CostType, PaymentStatus, ProductKind
 from app.services.financial_engine import ZERO, BuyerTotals, CostTotals, SalesTotals
 
@@ -155,3 +155,36 @@ def daily_revenue_by_company(db: Session, start: date, end: date) -> dict[tuple[
         .group_by(Sale.sale_date, Sale.company_id)
     ).all()
     return {(r[0], r[1]): r[2] for r in rows}
+
+
+def app_fees(db: Session, start: date, end: date) -> list[dict[str, Any]]:
+    """Por aplicativo (iFood, 99Food): pedidos, venda bruta, taxa paga, líquido e % perdido (F-21).
+
+    Usa as vendas e os custos gerados pela integração que continuam valendo (não excluídos), na data do pedido.
+    """
+    sales: dict[str, Decimal] = dict(db.execute(  # type: ignore[arg-type]
+        select(IntegrationOrder.source, func.sum(Sale.subtotal))
+        .join(IntegrationOrder, Sale.integration_order_id == IntegrationOrder.id)
+        .where(Sale.deleted_at.is_(None), Sale.sale_date.between(start, end),
+               IntegrationOrder.source.in_(("IFOOD", "99FOOD")))
+        .group_by(IntegrationOrder.source)).all())
+    orders: dict[str, int] = dict(db.execute(  # type: ignore[arg-type]
+        select(IntegrationOrder.source, func.count(distinct(IntegrationOrder.id)))
+        .join(Sale, Sale.integration_order_id == IntegrationOrder.id)
+        .where(Sale.deleted_at.is_(None), Sale.sale_date.between(start, end),
+               IntegrationOrder.source.in_(("IFOOD", "99FOOD")))
+        .group_by(IntegrationOrder.source)).all())
+    fees: dict[str, Decimal] = dict(db.execute(  # type: ignore[arg-type]
+        select(IntegrationOrder.source, func.sum(Cost.amount))
+        .join(IntegrationOrder, Cost.integration_order_id == IntegrationOrder.id)
+        .where(Cost.deleted_at.is_(None), Cost.cost_date.between(start, end),
+               IntegrationOrder.source.in_(("IFOOD", "99FOOD")))
+        .group_by(IntegrationOrder.source)).all())
+    out = []
+    for source, name in (("IFOOD", "iFood"), ("99FOOD", "99Food")):
+        gross = Decimal(sales.get(source) or 0).quantize(ZERO)
+        fee = Decimal(fees.get(source) or 0).quantize(ZERO)
+        pct = (fee * 100 / gross).quantize(ZERO, rounding=ROUND_HALF_UP) if gross else None
+        out.append({"source": source, "name": name, "orders": int(orders.get(source) or 0), "gross": gross,
+                    "fees": fee, "net": gross - fee, "fee_percent": pct})
+    return out

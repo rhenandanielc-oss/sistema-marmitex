@@ -5,6 +5,7 @@ import { api, errorMessage } from '../../api/client'
 import { useCompanyOptions, useCustomerOptions } from '../../api/hooks'
 import type { ByBuyer, Daily, SalesByCompanyDaily, Summary } from '../../api/types'
 import { ChartCard, COLORS, DailyBars, DailyLines, RankingBars, SERIES, type Row, type SeriesSpec } from '../../components/charts'
+import { AppFeesCard } from '../../components/AppFeesCard'
 import { ItemsCard } from '../../components/ItemsCard'
 import { Kpi } from '../../components/Kpi'
 import { Card, ErrorBox, Loading, PageHeader, Select, Table, Td, Th } from '../../components/ui'
@@ -156,6 +157,7 @@ function GeneralDashboard() {
       {summary.isLoading && <Loading />}
       {summary.data && <SummaryKpis s={summary.data} />}
       {summary.data && <ItemsCard items={summary.data.items ?? []} className="mb-6" />}
+      {summary.data && <AppFeesCard apps={summary.data.apps ?? []} total={summary.data.apps_fees_total} className="mb-6" />}
       {daily.data && (
         <div className="flex flex-col gap-6">
           <ChartCard title="Acumulado no período" subtitle="receita, custos e lucro líquido somados dia a dia" rows={rows}

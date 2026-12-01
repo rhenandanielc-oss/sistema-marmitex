@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom'
 
 import { api, errorMessage } from '../../api/client'
 import { ENTRY_KEYS, useCompanyOptions, useCustomerOptions, useProducts } from '../../api/hooks'
-import type { IntegrationOrder, IntegrationOrdersPage } from '../../api/types'
+import type { IntegrationOrder, IntegrationOrdersPage, Summary } from '../../api/types'
+import { AppFeesCard } from '../../components/AppFeesCard'
 import { useToast } from '../../components/Toast'
 import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorBox, Field, Input, Loading, PageHeader, Pagination,
   Select, Table, Td, Th } from '../../components/ui'
@@ -191,6 +192,10 @@ export function AppOrdersPage() {
     refetchInterval: 30_000,
     placeholderData: (prev) => prev,
   })
+  const month = useQuery({
+    queryKey: ['dashboard', 'summary', 'month'],
+    queryFn: () => api.get<Summary>('/dashboard/summary', { period: 'month' }),
+  })
   const undo = useMutation({
     mutationFn: (o: IntegrationOrder) => api.post<IntegrationOrder>(`/integration/orders/${o.id}/discard`),
     onSuccess: async () => { notify('Lançamento desfeito (venda e taxa excluídas).'); setUndoing(null); await invalidate() },
@@ -202,6 +207,8 @@ export function AppOrdersPage() {
       <PageHeader title="Pedidos dos apps"
         subtitle="Pedidos do iFood, 99Food e WhatsApp enviados pelo sistema de impressão. Os claros são lançados sozinhos; os com dúvida esperam você aqui."
         actions={<Link to="/configuracoes/integracao" className="text-sm text-brand-700 hover:underline">Taxas e chave de integração</Link>} />
+
+      {month.data && <AppFeesCard apps={month.data.apps ?? []} total={month.data.apps_fees_total} className="mb-6" title="Quanto os apps levaram este mês" />}
 
       <Card title={`Pendentes de conferência${pending.data ? ` (${pending.data.pending})` : ''}`} className="mb-6">
         {pending.isLoading && <Loading />}

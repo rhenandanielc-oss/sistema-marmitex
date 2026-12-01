@@ -1,6 +1,7 @@
 """Schemas de histórico e dashboard (API.md seções 3.9 e 3.10)."""
 
 from datetime import date
+from decimal import Decimal
 from typing import Literal
 
 from app.schemas.common import MoneyOut, OptionalMoneyOut, OutputModel, Ref
@@ -64,6 +65,16 @@ class ItemTotal(OutputModel):
     gift_quantity: int
 
 
+class AppFee(OutputModel):
+    source: str
+    name: str
+    orders: int
+    gross: MoneyOut
+    fees: MoneyOut
+    net: MoneyOut
+    fee_percent: OptionalMoneyOut
+
+
 class SummaryOut(OutputModel):
     period: PeriodOut
     revenue: MoneyOut
@@ -81,6 +92,8 @@ class SummaryOut(OutputModel):
     average_price_per_meal: OptionalMoneyOut
     pending_revenue: MoneyOut
     items: list[ItemTotal] = []
+    apps: list[AppFee] = []
+    apps_fees_total: MoneyOut = Decimal("0")
 
 
 class DailyItem(OutputModel):

@@ -1,6 +1,7 @@
 """Rotas de histórico e dashboard (API.md 3.9 e 3.10). Todos os valores vêm do backend."""
 
 from datetime import date
+from decimal import Decimal
 from math import ceil
 from typing import Annotated, Literal
 
@@ -14,6 +15,7 @@ from app.repositories import financial_repo
 from app.schemas.common import Ref, SortOrder
 from app.schemas.entries import BuyerRef, PeriodOut, ProductRef, SaleRead
 from app.schemas.reports import (
+    AppFee,
     BuyerDailyItem,
     BuyerDashboardOut,
     BuyerInfo,
@@ -109,7 +111,10 @@ def get_history(
 def summary(admin: AdminUser, db: DbSession, period: PeriodDep) -> SummaryOut:
     s = fs.summary(db, period)
     items = financial_repo.items_by_product(db, period.start_date, period.end_date)
-    return SummaryOut(period=_period_out(period), items=[ItemTotal(**i) for i in items], **s.__dict__)
+    apps = financial_repo.app_fees(db, period.start_date, period.end_date)
+    return SummaryOut(period=_period_out(period), items=[ItemTotal(**i) for i in items],
+                      apps=[AppFee(**a) for a in apps], apps_fees_total=sum((a["fees"] for a in apps), Decimal(0)),
+                      **s.__dict__)
 
 
 @dashboard.get("/daily", response_model=DailyOut, summary="Série diária (receita, custos, lucro, acumulados)")

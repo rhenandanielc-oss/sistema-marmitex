@@ -151,3 +151,19 @@ def test_channel_fees_editable(client, api, key, db):
     out = send(client, key, {**IFOOD, "external_id": "A-7"})
     [cost] = alive_costs(db, out["id"])
     assert str(cost.amount) == "7.50"  # 15% de 50,00, sem taxa de pagamento
+
+
+def test_dashboard_shows_what_each_app_takes(client, api, key):
+    send(client, key, IFOOD)  # 50,00 bruto, 7,60 de taxa
+    send(client, key, {**IFOOD, "external_id": "A-8", "delivered_by": "APP", "paid_online": False})  # 23% → 11,50
+    send(client, key, {"source": "99FOOD", "external_id": "99-1", "delivered_by": "LOJA", "paid_online": False,
+                       "items": [{"kind": "MARMITA", "quantity": 1, "unit_price": "20.00"}]})  # 10,9% → 2,18
+    cancelled = send(client, key, {**IFOOD, "external_id": "A-9"})
+    send(client, key, {"source": "IFOOD", "external_id": "A-9", "status": "CANCELADO"})  # não conta
+    assert cancelled["result"] == "lancado"
+    apps = {a["source"]: a for a in api.ok(api.get("/dashboard/summary", params={"period": "today"}))["apps"]}
+    assert apps["IFOOD"] == {"source": "IFOOD", "name": "iFood", "orders": 2, "gross": "100.00", "fees": "19.10",
+                             "net": "80.90", "fee_percent": "19.10"}
+    assert apps["99FOOD"]["fees"] == "2.18" and apps["99FOOD"]["fee_percent"] == "10.90"
+    summary = api.ok(api.get("/dashboard/summary", params={"period": "today"}))
+    assert summary["apps_fees_total"] == "21.28"

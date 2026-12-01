@@ -178,6 +178,18 @@ export interface Summary {
   average_price_per_meal: Money | null
   pending_revenue: Money
   items: ItemTotal[]
+  apps: AppFee[]
+  apps_fees_total: Money
+}
+
+export interface AppFee {
+  source: 'IFOOD' | '99FOOD'
+  name: string
+  orders: number
+  gross: Money
+  fees: Money
+  net: Money
+  fee_percent: Money | null
 }
 
 export interface ItemTotal {
