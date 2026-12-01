@@ -48,6 +48,14 @@ Lucro negativo em um dia ou semana (ex.: dia em que o aluguel foi lançado) é e
 
 ---
 
+### Itens vendidos
+
+Abaixo dos cartões, tabela por item (Almoço/Janta, cafés, refrigerantes…): quantidade, brindes (preço 0) e receita. "Marmitas" nos cartões conta só Almoço/Janta; "pedidos" = comprador × dia. O mesmo quadro aparece no dashboard de cada empresa/cliente.
+
+### Taxas dos aplicativos
+
+Quando há pedidos do iFood/99Food no período: por app, pedidos, vendido (bruto), taxa cobrada, % perdido e quanto sobrou, mais o total pago aos apps (F-21). O mesmo quadro, para o mês corrente, aparece no topo de *Pedidos dos apps*.
+
 ## 3. Faturamento por empresa e cliente (ranking)
 
 Tabela + gráfico de barras com o **faturamento** de cada empresa e de cada cliente avulso no período (`GET /dashboard/by-buyer`). Não há lucro por comprador: os custos são gerais (`FINANCIAL-RULES.md` R-FAT-1).

@@ -32,6 +32,13 @@ def test_summary_matches_api_doc(api, ref):
         "average_ticket": "383.75",
         "average_price_per_meal": "19.19",
         "pending_revenue": "1535.00",
+        "items": [{"product_id": body["items"][0]["product_id"], "name": "Almoço/Janta", "kind": "MARMITA",
+                   "quantity": 80, "revenue": "1535.00", "gift_quantity": 0}],
+        "apps": [{"source": "IFOOD", "name": "iFood", "orders": 0, "gross": "0.00", "fees": "0.00", "net": "0.00",
+                  "fee_percent": None},
+                 {"source": "99FOOD", "name": "99Food", "orders": 0, "gross": "0.00", "fees": "0.00", "net": "0.00",
+                  "fee_percent": None}],
+        "apps_fees_total": "0.00",
     }
 
 
@@ -204,7 +211,9 @@ def test_history_all(api, ref):  # HIS-01
     assert dates == sorted(dates, reverse=True)
     sale = next(i for i in body["items"] if i["kind"] == "SALE" and i["date"] == "2026-09-15")
     assert sale["sale"] == {"buyer": {"type": "COMPANY", "id": ref.company_b["id"], "name": "Empresa B"},
-                            "quantity": 25, "unit_price": "20.00", "subtotal": "500.00",
+                            "product": {"id": sale["sale"]["product"]["id"], "name": "Almoço/Janta",
+                                        "kind": "MARMITA"},
+                            "is_gift": False, "quantity": 25, "unit_price": "20.00", "subtotal": "500.00",
                             "delivery_type": "OBRA", "payment_status": "PENDENTE"}
     assert sale["cost"] is None and sale["amount"] == "500.00"
     cost = next(i for i in body["items"] if i["kind"] == "COST" and i["date"] == "2026-09-05")

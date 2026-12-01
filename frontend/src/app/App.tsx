@@ -11,6 +11,10 @@ import { CostsPage } from '../features/costs/CostsPage'
 import { CustomersPage } from '../features/customers/CustomersPage'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { HistoryPage } from '../features/history/HistoryPage'
+import { AppOrdersPage } from '../features/integration/AppOrdersPage'
+import { IntegrationSettingsPage } from '../features/integration/IntegrationSettingsPage'
+import { OrdersPage } from '../features/orders/OrdersPage'
+import { ProductsPage } from '../features/products/ProductsPage'
 import { SalesPage } from '../features/sales/SalesPage'
 import { UsersPage } from '../features/users/UsersPage'
 import { Layout } from './Layout'
@@ -35,7 +39,10 @@ export function AppRoutes() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
-        <Route index element={<Navigate to="/dashboard" replace />} />
+        <Route index element={<Navigate to="/pedidos" replace />} />
+        <Route path="/pedidos" element={<OrdersPage />} />
+        <Route path="/pedidos-apps" element={<AppOrdersPage />} />
+        <Route path="/configuracoes/integracao" element={<IntegrationSettingsPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/lancamentos/vendas" element={<SalesPage />} />
         <Route path="/lancamentos/custos" element={<CostsPage />} />
@@ -43,8 +50,9 @@ export function AppRoutes() {
         <Route path="/cadastros/empresas" element={<CompaniesPage />} />
         <Route path="/cadastros/clientes" element={<CustomersPage />} />
         <Route path="/cadastros/categorias" element={<CategoriesPage />} />
+        <Route path="/cadastros/itens" element={<ProductsPage />} />
         <Route path="/usuarios" element={<UsersPage />} />
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<Navigate to="/pedidos" replace />} />
       </Route>
     </Routes>
   )

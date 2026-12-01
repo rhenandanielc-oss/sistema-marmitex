@@ -2,6 +2,9 @@
 
 from dataclasses import dataclass
 
+# Clientes criados pela migration 0006 (um por canal de venda).
+CHANNEL_CUSTOMERS = {"iFood", "99Food", "WhatsApp (delivery)"}
+
 
 @dataclass
 class Reference:

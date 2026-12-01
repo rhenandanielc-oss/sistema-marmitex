@@ -80,3 +80,28 @@ export function formatCnpj(value: string | null | undefined): string {
   if (value.length !== 14) return value
   return `${value.slice(0, 2)}.${value.slice(2, 5)}.${value.slice(5, 8)}/${value.slice(8, 12)}-${value.slice(12)}`
 }
+
+export const PRODUCT_KIND_LABELS: Record<string, string> = {
+  MARMITA: 'Almoço/Janta',
+  CAFE_MANHA: 'Café da manhã',
+  CAFE_TARDE: 'Café da tarde',
+  BEBIDA: 'Bebida (refrigerante, suco…)',
+  OUTRO: 'Outro',
+}
+
+/** Itens que podem sair de brinde (preço 0). */
+export const GIFTABLE_KINDS = new Set(['BEBIDA', 'OUTRO'])
+
+export const CHANNEL_LABELS: Record<string, string> = {
+  IFOOD: 'iFood',
+  '99FOOD': '99Food',
+  WHATSAPP: 'WhatsApp',
+}
+
+/** "2026-12-01T13:05:00Z" → "01/12/2026 10:05" (horário local) */
+export function formatDateTime(value: string | null | undefined): string {
+  if (!value) return EMPTY
+  const d = new Date(value)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}

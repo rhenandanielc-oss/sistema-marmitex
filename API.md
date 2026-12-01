@@ -367,6 +367,37 @@ Parâmetros comuns de período: `period` (`today` \| `week` \| `month` \| `last_
 
 `comparison` compara com o período imediatamente anterior de mesma duração (evolução no período). `revenue_change_percent` é `null` se a receita anterior for zero.
 
+### 3.12 Itens, preço combinado, contatos e Pedidos do Dia
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET/POST | `/products` | Lista (filtros `q`, `active`; ordem padrão `sort_order`) / cria item `{name, kind, default_price, sort_order}`. `kind`: `MARMITA`, `CAFE_MANHA`, `CAFE_TARDE`, `BEBIDA`, `OUTRO`. Preço 0 só para `BEBIDA`/`OUTRO` |
+| PATCH | `/products/{id}` | Edita (com `version`) |
+| POST | `/products/{id}/activate` · `/deactivate` | Ativa/desativa (com `version`) |
+| GET | `/buyer-prices?buyer_type&buyer_id` | Por item: `default_price`, `custom_price` (ou `null`), `effective_price` |
+| PUT | `/buyer-prices` | `{buyer_type, buyer_id, prices: [{product_id, unit_price \| null}]}` — `null` volta ao padrão |
+| GET/POST | `/whatsapp-contacts` | Lista (filtro por comprador) / liga `{label, buyer_type, buyer_id}`; `label` é nome do WhatsApp ou telefone (normalizado; duplicado → 409) |
+| DELETE | `/whatsapp-contacts/{id}` | Remove o vínculo (204) |
+| GET | `/orders/day?date=` | Folha do dia (padrão hoje; futura → 422): `products`, `rows[{buyer, default_payment_status, payment_status (PAGO/PENDENTE/MISTO/null), prices, quantities, total, pending}]`, `totals`, `previous` (último dia anterior com pedidos) |
+| PUT | `/orders/day` | `{date, rows: [{buyer_type, buyer_id, quantities: {product_id: qtd}, prices?: {product_id: preço}, payment_status?, notes?}]}` — quantidades absolutas; grava só diferenças, em uma transação, auditado. Devolve a folha atualizada |
+| POST | `/orders/parse-whatsapp` | `{date, text}` → `{entries[{sender, phone, buyer \| null, quantities, notes, messages, reasons, status ok/review}], ignored[]}`. **Não grava nada** |
+
+Vendas (`/sales`) aceitam `product_id` (padrão Almoço/Janta) e `unit_price`/`payment_status` opcionais (preço combinado e pagamento padrão do comprador). `SaleRead` e o histórico trazem `product` e `is_gift`. Dashboard geral e por comprador trazem `items[{product_id, name, kind, quantity, revenue, gift_quantity}]`. Empresas e clientes têm `default_payment_status`.
+
+### 3.13 Integração com o sistema de impressão
+
+Contrato completo em [`INTEGRACAO.md`](INTEGRACAO.md).
+
+| Método | Rota | Descrição |
+|---|---|---|
+| POST | `/integration/orders` | **Sem login; header `X-Integration-Key`.** Recebe um pedido; responde `{id, status, result: lancado/pendente/duplicado/cancelado/sem_alteracao, reasons}` |
+| GET | `/integration/orders?status&start_date&end_date&page&page_size` | Pedidos recebidos + `pending` (quantos pendentes) |
+| POST | `/integration/orders/{id}/confirm` | Lança um pendente com correções opcionais `{buyer_type, buyer_id, delivered_by, paid_online, items}` (422 se ainda faltar algo; 409 se já resolvido) |
+| POST | `/integration/orders/{id}/discard` | Descarta um pendente ou desfaz um lançado (venda e taxa excluídas logicamente) |
+| GET / PATCH | `/integration/channels` · `/integration/channels/{code}` | Taxas por canal (`commission_own_pct`, `commission_app_pct`, `payment_fee_pct`, `version`) |
+| GET / POST | `/integration/keys` | Lista / gera chave (texto da chave só na resposta da criação; guardada como SHA-256) |
+| POST | `/integration/keys/{id}/revoke` | Revoga a chave |
+
 ### 3.11 Auditoria (ADMIN)
 
 | Método | Rota | Descrição |

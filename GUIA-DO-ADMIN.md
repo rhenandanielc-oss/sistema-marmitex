@@ -17,10 +17,57 @@ Para quem usa o sistema no dia a dia. Para abrir: dois cliques em **`iniciar-mar
 
 ## 2. Rotina diária
 
-### Lançar vendas (*Lançamentos → Vendas*)
+### Pedidos do Dia (tela inicial — o jeito mais rápido)
+
+Uma folha com **uma linha por comprador** e **uma coluna por item** (Almoço/Janta, Café da manhã, Café da tarde, Refrigerante…). Quem pede mais aparece primeiro.
+
+1. Clique na quantidade do comprador, digite e aperte **Enter** — o cursor desce para a linha de baixo (setas ↑ ↓ também funcionam). **Tab** vai para o próximo item.
+2. **Repetir último dia**: preenche quem ainda não pediu hoje com o pedido do último dia. Depois é só ajustar o que mudou.
+3. Linhas amarelas = "não salvo". Clique **Salvar**: o sistema grava só o que mudou (salvar duas vezes não duplica nada).
+4. Errou? **Desfazer último salvamento** volta tudo como estava.
+5. **Copiar confirmação**: copia um texto como *"Pedido confirmado - Raimundo - 15/11/2026: 31 Almoço/Janta. Obrigado!"* para colar no WhatsApp do cliente — ele confere e avisa se algo estiver errado.
+6. **Pagamento** por linha: Pendente ou Pago (o padrão vem do cadastro).
+7. **Mostrar/alterar preços**: para cobrar um refrigerante que normalmente é brinde, ou mudar o preço daquele dia.
+
+Use **Procurar** para achar um comprador e **Só quem pediu** para conferir o dia.
+
+### Colar do WhatsApp
+
+1. No WhatsApp Web, selecione as mensagens dos pedidos e copie (Ctrl+C). Em **Pedidos do Dia → Colar do WhatsApp**, cole (Ctrl+V) e clique **Ler mensagens**.
+2. Cada pedido aparece num cartão: verde **Entendido** ou amarelo **Conferir** (com o motivo: número desconhecido, "café" sem dizer se é da manhã ou da tarde, áudio, quantidade fora do normal, "mais 3", mais de um contato da mesma empresa…).
+3. Confira e marque **Conferido**. Corrija o comprador ou as quantidades ali mesmo. **Só entra na folha o que estiver conferido.**
+4. **Número desconhecido**: aparece com o número. Verifique quem é, escolha o comprador e deixe marcado *Lembrar este contato* — da próxima vez ele é reconhecido sozinho.
+5. Clique **Colocar na folha**, confira e **Salvar**. Nada é gravado antes disso.
+6. **Áudios**: o sistema avisa, mas não ouve. Escute no WhatsApp e digite na folha.
+7. Mensagens de outro dia e conversas sem pedido ("bom dia") são ignoradas e listadas em *Mensagens ignoradas*.
+
+Para cadastrar quem pede por cada empresa (dono, encarregado, funcionários): **Empresas → Preços e WhatsApp**.
+
+### Pedidos dos apps (iFood, 99Food, WhatsApp)
+
+O sistema de impressão manda cada pedido para cá. Os pedidos claros já entram como venda (e a taxa do aplicativo entra como custo). O menu **Pedidos dos apps** mostra um número quando há pedidos **pendentes**:
+
+1. Leia o motivo (ex.: "não informado quem entregou", "empresa não reconhecida", dúvida do Haiku).
+2. Corrija o comprador, quem entregou (nosso entregador ou do app), "pago pelo app", itens, quantidades e preços.
+3. **Conferido — lançar**. Ou **Descartar** se não for pedido de verdade.
+4. Lançou errado? Na lista de baixo, **Desfazer** exclui a venda e a taxa.
+
+**Quanto os apps levam:** no Dashboard (e no topo de *Pedidos dos apps*, para o mês) o quadro *Taxas dos aplicativos* mostra, por app, o valor vendido, a taxa cobrada, a porcentagem perdida e quanto sobrou. A venda fica pelo valor cheio e a taxa entra como custo — o lucro já desconta.
+
+As vendas aparecem no Dashboard nos clientes **iFood**, **99Food** e **WhatsApp (delivery)**. As porcentagens ficam em **Administração → Taxas e integração** — confira no portal de cada app. Lá também se gera a **chave** que o sistema de impressão usa (copie na hora; ela não aparece de novo).
+
+### Itens e preços
+
+* **Cadastros → Itens**: o que é vendido. Almoço e janta são o mesmo item (*Almoço/Janta*). Refrigerante tem preço 0 (brinde); preço zero só é aceito para bebidas e "outros".
+* **Preço combinado**: em **Empresas/Clientes → Preços e WhatsApp**. Em branco = preço padrão do item.
+* A compra de refrigerantes no mercado entra em **Custos → Ingredientes**.
+
+### Lançar vendas avulsas (*Lançamentos → Vendas (avulsas)*)
+
+Use para lançar ou corrigir uma venda individual. No dia a dia prefira **Pedidos do Dia**.
 
 1. Escolha **Empresa (empreiteira)** ou **Cliente avulso**.
-2. Selecione o comprador. O **preço** é sugerido pela última venda dele e o **recebimento** vem do cadastro — ambos podem ser alterados.
+2. Selecione o comprador e o **item**. O **preço** é sugerido pelo preço combinado e o **recebimento** vem do cadastro — ambos podem ser alterados.
 3. Informe a **quantidade** de marmitas.
 4. **Data**: já vem com hoje. Esqueceu de lançar ontem? Troque a data (não aceita data futura).
 5. **Pagamento**: *Pendente* (padrão) ou *Pago*.

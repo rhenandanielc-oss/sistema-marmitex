@@ -107,6 +107,13 @@ Teste de propriedade (Hypothesis): para listas aleatórias de vendas/custos/comp
 | PAG-03 | Marcar venda como paga | `payment_status = PAGO`, subtotal inalterado, auditoria antes/depois |
 | PAG-04 | Totais | receita conta pagas + pendentes; `pending_revenue`/`sales_pending_total` = só pendentes; filtros por pagamento e recebimento |
 
+### Pedidos do Dia e WhatsApp (`test_orders.py`, `test_order_parser.py`, `sheet.test.ts`, `OrdersPage.test.tsx`)
+
+* Leitura de mensagens com os exemplos reais do negócio ("1 opção / São 13 almoços" → 13; três linhas de almoço → 31 com observações), números por extenso, café ambíguo, "mais 3", áudio/mídia, horário e dinheiro não viram quantidade, formatos WhatsApp Web/Android/iOS.
+* Folha: grava só diferenças (salvar 2× não gera auditoria nova), aumentar/reduzir/zerar, redução a partir das linhas mais recentes, preço combinado, brinde, preço zero recusado para marmita, pagamento padrão e por linha, data futura e comprador inativo recusados, "último dia" para repetir.
+* WhatsApp: contato conhecido por nome e por número, desconhecido com número, dois contatos da mesma empresa sinalizados, mensagens de outro dia e sem pedido ignoradas, nada gravado na leitura.
+* Indicadores: marmitas só Almoço/Janta, 1 pedido por comprador × dia, preço médio pela receita de marmitas, brindes por item.
+
 ## 4. Custos
 
 | # | Caso | Esperado |

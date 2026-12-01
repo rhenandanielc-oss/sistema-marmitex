@@ -444,6 +444,22 @@ As decisões arquiteturais completas estão em `ARCHITECTURE.md` seção 5. Abai
 
 Decisões validadas com o negócio em 2026-10-02 (revisão da Fase 0):
 
+### 2026-12-01 — Integração com o sistema de impressão
+
+* O sistema de impressão (outro projeto; recebe iFood, 99Food e WhatsApp e interpreta com Claude Haiku 5.5) envia os pedidos para o B2B. O B2B lança vendas e a taxa do app como custo.
+* Um cliente por canal: iFood, 99Food, WhatsApp (delivery). Empreiteiras pelo WhatsApp → venda para a empresa.
+* Dúvida do Haiku ou das checagens → pendente; o dono confere. A confirmação do nome da pessoa é manual.
+* Taxas iniciais pesquisadas (iFood 12%/23% + 3,2%; 99Food 10,9%/8,9% + 3,2%), a confirmar no portal de cada app.
+* A chave da API da Anthropic fica só no sistema de impressão; o B2B não usa IA.
+
+### 2026-11-15 — Pedidos do Dia e WhatsApp
+
+* Lançamento rápido numa folha comprador × item; "Repetir último dia"; grava só diferenças; desfazer; texto de confirmação para o cliente.
+* Itens: Almoço/Janta (almoço e janta são o mesmo), Café da manhã, Café da tarde, Refrigerante (brinde = preço 0; campo de preço quando cobrado). Sem opção de cardápio e sem local de entrega no pedido.
+* Café: um preço padrão, com preço combinado por empresa. Marmita da empresa: preço combinado fixo.
+* WhatsApp: copiar do WhatsApp Web e colar; leitura **somente por regras, sem IA, offline**; conferência obrigatória; números desconhecidos aparecem com o número para a equipe verificar e ligar; vários contatos por empresa; áudios são digitados manualmente.
+* Compra de refrigerante entra em Custos → Ingredientes (não há tipo "Bebidas").
+
 ### 2026-10-02 — Empresas e clientes avulsos são entidades independentes
 
 **Problema:** relação entre empresas e clientes não definida no MASTER-PROMPT.
@@ -590,6 +606,18 @@ Possíveis categorias:
 ---
 
 # ÚLTIMAS ALTERAÇÕES
+
+### 2026-12-01 — Integração com o sistema de impressão
+
+* Migration 0006 (canais, chaves, pedidos recebidos, vínculo de vendas/custos, tipo de custo "Taxa de aplicativo"); `integration_service.py`; rotas `/integration/*`; telas **Pedidos dos apps** e **Taxas e integração**; contrato em `INTEGRACAO.md`.
+* O código do sistema de impressão ainda não estava no GitHub (repositório vazio): o contrato foi definido deste lado e deve ser implementado lá.
+
+### 2026-11-15 — Pedidos do Dia + Colar do WhatsApp
+
+* Backend: migration 0005 (itens, preço combinado, contatos, pagamento padrão); `order_parser.py` (regras), `orders_service.py`, `catalog_service.py`, `contacts_service.py`; rotas `/products`, `/buyer-prices`, `/whatsapp-contacts`, `/orders/*`; itens no dashboard e no histórico.
+* Frontend: tela inicial **Pedidos do Dia**, **Colar do WhatsApp**, cadastro de **Itens**, **Preços e WhatsApp** em empresas/clientes, item na tela de Vendas/Histórico, itens vendidos no Dashboard.
+* Testes: backend 236 (parser com os exemplos reais, folha, idempotência, redução, brinde, preço, pagamento, WhatsApp); frontend 29; E2E 5 (inclui Pedidos do Dia + WhatsApp) contra o sistema real.
+* Observação: `test_0005_converts_existing_sales_and_seeds_prices` falhou 1 vez em execuções completas e não reproduziu em 17 execuções seguintes; acompanhar.
 
 ### 2026-10-02 — Modo de um notebook
 

@@ -215,6 +215,25 @@ Ações: `LOGIN_SUCCESS`, `LOGIN_FAILED`, `LOGOUT`, `CREATE`, `UPDATE`, `ACTIVAT
 
 ---
 
+### 3.9 `products`, `buyer_prices`, `whatsapp_contacts` (migration 0005)
+
+* `products`: `name` (único sem diferenciar maiúsculas), `kind` (CHECK: MARMITA, CAFE_MANHA, CAFE_TARDE, BEBIDA, OUTRO), `default_price ≥ 0`, `sort_order`, `is_active`, `version`, autoria. Unique `(id, kind)` para a FK composta das vendas.
+* `sales`: novas colunas `product_id` e `product_kind` (FK composta → `products(id, kind)`), `unit_price ≥ 0` (brinde). Vendas antigas viraram Almoço/Janta.
+* `buyer_prices`: preço combinado por comprador × item (`unit_price ≥ 0`, comprador único, índices únicos parciais por empresa/cliente). Semeado com o preço da venda mais recente de cada comprador.
+* `whatsapp_contacts`: `label`, `match_key` único (`tel:<dígitos sem 55>` ou `nome:<normalizado>`), comprador único.
+* `companies`/`customers`: `default_payment_status` (PENDENTE por padrão).
+* A 0005 também corrige os nomes de CHECK duplicados criados pela 0004 (`ck_sales_ck_sales_…`); um teste compara os nomes no banco com os modelos.
+
+Itens iniciais: Almoço/Janta (R$ 20,00), Café da manhã (R$ 10,00), Café da tarde (R$ 10,00), Refrigerante (R$ 0,00 — brinde). Preços ajustáveis em *Itens*.
+
+### 3.10 Integração (migration 0006)
+
+* `sales_channels`: `code` (IFOOD, 99FOOD, WHATSAPP, único), `name`, `customer_id` (cliente do canal), `commission_own_pct`, `commission_app_pct`, `payment_fee_pct` (0–100), `version`. A migration cria os clientes "iFood", "99Food" e "WhatsApp (delivery)".
+* `integration_keys`: `label`, `key_hash` (SHA-256, único), `last_used_at`, `revoked_at`.
+* `integration_orders`: `source` + `external_id` (único), `order_date`, `status` (PENDENTE, CONFIRMADO, DESCARTADO, CANCELADO), `payload` (JSONB, o pedido como recebido/corrigido), `reasons` (JSONB), `delivered_by` (LOJA/APP), `total`, `fee_amount`, comprador resolvido, quem decidiu e quando.
+* `sales.integration_order_id` e `costs.integration_order_id` (FK, `ON DELETE SET NULL`): vendas e taxa geradas pelo pedido.
+* Tipo de custo **Taxa de aplicativo** (diário).
+
 ## 4. Dados iniciais (seed via migration)
 
 Categorias de custo, todas ativas:

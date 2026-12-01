@@ -1,15 +1,18 @@
 """Schemas de histórico e dashboard (API.md seções 3.9 e 3.10)."""
 
 from datetime import date
+from decimal import Decimal
 from typing import Literal
 
 from app.schemas.common import MoneyOut, OptionalMoneyOut, OutputModel, Ref
-from app.schemas.entries import BuyerRef, PeriodOut, SaleRead
+from app.schemas.entries import BuyerRef, PeriodOut, ProductRef, SaleRead
 
 # ---------- Histórico ----------
 
 class HistorySale(OutputModel):
     buyer: BuyerRef
+    product: ProductRef
+    is_gift: bool
     quantity: int
     unit_price: MoneyOut
     subtotal: MoneyOut
@@ -53,6 +56,25 @@ class HistoryPage(OutputModel):
 
 # ---------- Dashboard ----------
 
+class ItemTotal(OutputModel):
+    product_id: int
+    name: str
+    kind: str
+    quantity: int
+    revenue: MoneyOut
+    gift_quantity: int
+
+
+class AppFee(OutputModel):
+    source: str
+    name: str
+    orders: int
+    gross: MoneyOut
+    fees: MoneyOut
+    net: MoneyOut
+    fee_percent: OptionalMoneyOut
+
+
 class SummaryOut(OutputModel):
     period: PeriodOut
     revenue: MoneyOut
@@ -69,6 +91,9 @@ class SummaryOut(OutputModel):
     average_ticket: OptionalMoneyOut
     average_price_per_meal: OptionalMoneyOut
     pending_revenue: MoneyOut
+    items: list[ItemTotal] = []
+    apps: list[AppFee] = []
+    apps_fees_total: MoneyOut = Decimal("0")
 
 
 class DailyItem(OutputModel):
@@ -164,6 +189,7 @@ class BuyerDashboardOut(OutputModel):
     average_price_per_meal: OptionalMoneyOut
     revenue_share_percent: OptionalMoneyOut
     pending_revenue: MoneyOut
+    items: list[ItemTotal] = []
     daily: list[BuyerDailyItem]
     recent_sales: list[SaleRead]
     comparison: ComparisonOut

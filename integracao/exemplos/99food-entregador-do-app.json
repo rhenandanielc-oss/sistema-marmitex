@@ -1,0 +1,11 @@
+{
+  "source": "99FOOD",
+  "external_id": "EXEMPLO-99-1",
+  "customer_name": "Carlos",
+  "delivered_by": "APP",
+  "paid_online": true,
+  "app_delivery_fee": "4.50",
+  "items": [
+    {"kind": "MARMITA", "name": "Marmita M", "quantity": 1, "unit_price": "19.90"}
+  ]
+}

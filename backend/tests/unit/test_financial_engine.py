@@ -95,10 +95,14 @@ def test_subtotal_exact(price, qty, expected):  # FIN-17
     assert fe.sale_subtotal(D(price), qty) == D(expected)
 
 
-@pytest.mark.parametrize(("price", "qty"), [("0", 1), ("-1.00", 1), ("10.00", 0), ("1.005", 1)])
+@pytest.mark.parametrize(("price", "qty"), [("-0.01", 1), ("-1.00", 1), ("10.00", 0), ("1.005", 1)])
 def test_subtotal_rejects_invalid(price, qty):
     with pytest.raises(ValueError):
         fe.sale_subtotal(D(price), qty)
+
+
+def test_gift_subtotal_is_zero():  # R-VEN-12 (brinde)
+    assert fe.sale_subtotal(D("0.00"), 6) == D("0.00")
 
 
 def test_precision_many_small_sales():  # FIN-22
