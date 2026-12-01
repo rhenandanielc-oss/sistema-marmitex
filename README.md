@@ -2,6 +2,8 @@
 
 Gestão de vendas B2B de marmitex (empreiteiras e clientes avulsos) e controle financeiro: cadastros, vendas, custos, histórico, dashboard com lucro líquido, faturamento por empresa, recebimento (retirada/entrega/obra) e pagamentos pendentes.
 
+**Dia a dia:** *Pedidos do Dia* (folha comprador × item, com "Colar do WhatsApp") e *Pedidos dos apps* (iFood, 99Food e WhatsApp vindos do sistema de impressão, com a taxa de cada app lançada como custo). Integração: [`integracao/`](integracao/README.md).
+
 Feito para uso local em **um notebook** (opcionalmente, acesso de um segundo notebook na mesma rede).
 
 | Documento | Para quê |
@@ -9,7 +11,7 @@ Feito para uso local em **um notebook** (opcionalmente, acesso de um segundo not
 | [`INSTALL.md`](INSTALL.md) | Instalar em um notebook (dois cliques no Windows); segundo notebook opcional |
 | [`OPERACAO.md`](OPERACAO.md) | Backup, restauração, atualização, logs, problemas comuns |
 | [`GUIA-DO-ADMIN.md`](GUIA-DO-ADMIN.md) | Como usar as telas no dia a dia |
-| [`INTEGRACAO.md`](INTEGRACAO.md) | Contrato com o sistema de impressão (pedidos do iFood, 99Food e WhatsApp) |
+| [`INTEGRACAO.md`](INTEGRACAO.md) + [`integracao/`](integracao) | Integração com o sistema de impressão (iFood, 99Food, WhatsApp): contrato, passo a passo, cliente de exemplo |
 | [`FINANCIAL-RULES.md`](FINANCIAL-RULES.md) | Regras e fórmulas financeiras oficiais |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md), [`DATABASE.md`](DATABASE.md), [`API.md`](API.md), [`DASHBOARD.md`](DASHBOARD.md) | Documentação técnica |
 | [`TEST-PLAN.md`](TEST-PLAN.md), [`AUDITORIA.md`](AUDITORIA.md) | Plano de testes e auditoria técnica |

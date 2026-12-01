@@ -1,0 +1,13 @@
+{
+  "source": "WHATSAPP",
+  "external_id": "EXEMPLO-WA-1",
+  "sender": "Raimundo",
+  "company_hint": "Raimundo Construções",
+  "is_company": true,
+  "items": [
+    {"kind": "MARMITA", "quantity": 31},
+    {"kind": "CAFE_MANHA", "quantity": 8}
+  ],
+  "notes": "frango assado; 1 só macarrão e feijão",
+  "raw_text": "Almoço 01/12\n11 almoço (frango assado) na obra\n19 almoço (frango assado) na casa\n01 almoço (só macarrão e feijão)"
+}

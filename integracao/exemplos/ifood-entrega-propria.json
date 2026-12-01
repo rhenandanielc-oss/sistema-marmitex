@@ -1,0 +1,11 @@
+{
+  "source": "IFOOD",
+  "external_id": "EXEMPLO-IFOOD-1",
+  "customer_name": "Maria Souza",
+  "delivered_by": "LOJA",
+  "paid_online": true,
+  "items": [
+    {"kind": "MARMITA", "name": "Marmitex G frango", "quantity": 2, "unit_price": "22.00"},
+    {"kind": "BEBIDA", "name": "Coca lata", "quantity": 1, "unit_price": "6.00"}
+  ]
+}

@@ -7,6 +7,9 @@ imprime e interpreta com o Claude Haiku 5.5) e o Sistema Marmitex B2B (vendas e 
 > interpretado), faça um `POST` para o B2B. Não guarde a chave no código nem no GitHub: leia de variável de
 > ambiente (`MARMITEX_URL`, `MARMITEX_KEY`) num `.env` que esteja no `.gitignore`.
 
+> **Passo a passo, mensagem pronta para o chat do sistema de impressão, cliente de exemplo e pedidos de teste:**
+> pasta [`integracao/`](integracao/README.md).
+
 ## 1. Como funciona
 
 1. O sistema de impressão envia cada pedido para o B2B.

@@ -1,0 +1,10 @@
+{
+  "source": "WHATSAPP",
+  "external_id": "EXEMPLO-WA-2",
+  "status": "PENDENTE",
+  "reasons": ["mensagem diz \"o mesmo de ontem mais 3\" — confira a quantidade"],
+  "sender": "+55 11 97777-1234",
+  "is_company": true,
+  "items": [{"kind": "MARMITA", "quantity": 15}],
+  "raw_text": "bom dia, o mesmo de ontem mais 3 pfv"
+}
