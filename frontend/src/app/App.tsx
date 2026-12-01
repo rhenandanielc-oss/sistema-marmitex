@@ -11,6 +11,8 @@ import { CostsPage } from '../features/costs/CostsPage'
 import { CustomersPage } from '../features/customers/CustomersPage'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { HistoryPage } from '../features/history/HistoryPage'
+import { AppOrdersPage } from '../features/integration/AppOrdersPage'
+import { IntegrationSettingsPage } from '../features/integration/IntegrationSettingsPage'
 import { OrdersPage } from '../features/orders/OrdersPage'
 import { ProductsPage } from '../features/products/ProductsPage'
 import { SalesPage } from '../features/sales/SalesPage'
@@ -39,6 +41,8 @@ export function AppRoutes() {
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
         <Route index element={<Navigate to="/pedidos" replace />} />
         <Route path="/pedidos" element={<OrdersPage />} />
+        <Route path="/pedidos-apps" element={<AppOrdersPage />} />
+        <Route path="/configuracoes/integracao" element={<IntegrationSettingsPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/lancamentos/vendas" element={<SalesPage />} />
         <Route path="/lancamentos/custos" element={<CostsPage />} />

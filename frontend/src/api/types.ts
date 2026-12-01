@@ -324,3 +324,65 @@ export interface ParseResult {
   entries: ParsedEntry[]
   ignored: { sender: string | null; date: string | null; time: string | null; text: string; reason: string }[]
 }
+
+export type Channel = 'IFOOD' | '99FOOD' | 'WHATSAPP'
+
+export interface IncomingItem {
+  kind?: ProductKind | null
+  product_id?: number | null
+  name?: string | null
+  quantity: number
+  unit_price?: Money | null
+}
+
+export interface IntegrationOrder {
+  id: number
+  source: Channel
+  external_id: string
+  order_date: string
+  status: 'PENDENTE' | 'CONFIRMADO' | 'DESCARTADO' | 'CANCELADO'
+  reasons: string[]
+  delivered_by: 'LOJA' | 'APP' | null
+  total: Money
+  fee_amount: Money
+  buyer_type: BuyerType | null
+  buyer_id: number | null
+  buyer_name: string | null
+  payload: {
+    customer_name?: string | null
+    customer_phone?: string | null
+    sender?: string | null
+    company_hint?: string | null
+    paid_online?: boolean
+    paid?: boolean
+    app_delivery_fee?: Money
+    items?: IncomingItem[]
+    notes?: string | null
+    raw_text?: string | null
+  }
+  created_at: string
+  decided_at: string | null
+}
+
+export interface IntegrationOrdersPage extends Page<IntegrationOrder> {
+  pending: number
+}
+
+export interface SalesChannel {
+  code: Channel
+  name: string
+  customer_id: number
+  commission_own_pct: Money
+  commission_app_pct: Money
+  payment_fee_pct: Money
+  version: number
+}
+
+export interface IntegrationKey {
+  id: number
+  label: string
+  created_at: string
+  last_used_at: string | null
+  revoked_at: string | null
+  key?: string
+}

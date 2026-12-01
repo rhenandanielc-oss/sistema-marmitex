@@ -71,6 +71,8 @@ Implementação: `backend/app/services/financial_engine.py` (funções puras) + 
 * **R-VEN-12** — Cada venda é de um **item** (Almoço/Janta, Café da manhã, Café da tarde, Bebida, Outro). Preço `0` (brinde) só é aceito para itens do tipo Bebida ou Outro; o brinde entra na quantidade do item, com receita zero.
 * **R-VEN-13** — Preço sugerido = preço combinado do comprador para o item, senão o preço padrão do item. O preço gravado na venda não muda se o combinado mudar depois.
 * **R-VEN-14** — Pedidos do Dia gravam a quantidade **absoluta** por comprador × item × dia: o servidor compara com o que já existe e só cria, ajusta ou exclui a diferença (salvar de novo não duplica). Reduções desfazem primeiro as linhas mais recentes.
+* **R-VEN-15** — Pedidos do sistema de impressão (INTEGRACAO.md): iFood, 99Food e WhatsApp delivery têm, cada um, um cliente de canal próprio; vendas de aplicativo entram como `PAGO` e `ENTREGA`. Pedido de empreiteira pelo WhatsApp vai para a empresa (preço combinado, pagamento padrão). O mesmo pedido (origem + número) nunca é lançado duas vezes; cancelado no app ou descartado → venda e taxa excluídas logicamente. Pedido com dúvida fica pendente e não entra em nenhum cálculo até ser conferido.
+* **F-20 — Taxa de aplicativo** (custo diário, categoria "Taxa de aplicativo", na data do pedido) = `arred(TOTAL × comissão%)` (comissão de entrega própria ou de entregador do app, conforme quem entregou) `+ arred(TOTAL × pagamento%)` (só pedido pago pelo app) `+ frete cobrado pelo app`. `TOTAL` = soma dos subtotais dos itens. Arredondamento meio-para-cima no centavo. Percentuais editáveis por canal; valem para os pedidos seguintes.
 * **F-19 — A receber** = Σ subtotal das vendas `PENDENTE` no período/filtro. Indicador informativo, exibido no dashboard geral, por comprador e no histórico.
 
 ## 4. Custo
@@ -192,6 +194,7 @@ Custos sem vendas (05/09 a 05/09): RECEITA = 0.00, CT = 300.00, LUCRO = −300.0
 | Data | Alteração | Autor |
 |---|---|---|
 | 2026-10-02 | Versão inicial das regras (Fase 0) | Claude Code |
+| 2026-12-01 | Integração com o sistema de impressão: canais iFood/99Food/WhatsApp (R-VEN-15) e taxa de aplicativo (F-20) | Claude Code |
 | 2026-11-15 | Itens (R-VEN-12), brinde, preço combinado (R-VEN-13), Pedidos do Dia (R-VEN-14); F-02 só Almoço/Janta; F-08 conta pedidos (comprador × dia); F-10 usa a receita de marmitas | Claude Code |
 | 2026-10-02 | Tipo de recebimento (R-VEN-9), situação de pagamento (R-VEN-10/11) e indicador "A receber" (F-19) | Claude Code |
 | 2026-10-02 | Correção do negócio: custos são gerais — removidos rateio e lucro por comprador; por comprador apenas faturamento (seção 6). Adicionados custos acumulados (R-CUS-7, R-CUS-8) | Claude Code |

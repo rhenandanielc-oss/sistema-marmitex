@@ -1,6 +1,7 @@
 import pytest
 
 from app.models import AuditLog
+from tests.integration.helpers import CHANNEL_CUSTOMERS
 
 VALID_CNPJ = "11.222.333/0001-81"
 VALID_CNPJ_2 = "45.723.174/0001-10"
@@ -116,7 +117,8 @@ def test_customer_activation(api):
     c = api.ok(api.post("/customers", {"name": "João"}), 201)
     off = api.ok(api.post(f"/customers/{c['id']}/deactivate", {"version": c["version"]}))
     assert off["is_active"] is False
-    assert api.ok(api.get("/customers", params={"active": "true"}))["total"] == 0
+    active = api.ok(api.get("/customers", params={"active": "true"}))["items"]
+    assert {c["name"] for c in active} == CHANNEL_CUSTOMERS  # só os clientes de canal (iFood, 99Food, WhatsApp)
 
 
 # ---------- Categorias ----------
@@ -127,7 +129,8 @@ def test_seeded_categories(api):  # CAD-11
     assert by_name["Ingredientes"] == "CUSTO_DIARIO"
     assert by_name["Gasolina"] == "CUSTO_DIARIO"
     assert by_name["Energia elétrica"] == "CUSTO_FIXO"
-    assert len(by_name) == 10
+    assert by_name["Taxa de aplicativo"] == "CUSTO_DIARIO"  # custo automático da integração (0006)
+    assert len(by_name) == 11
 
 
 def test_category_crud(api):  # CAD-09

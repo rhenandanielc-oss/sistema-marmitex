@@ -9,6 +9,7 @@ Feito para uso local em **um notebook** (opcionalmente, acesso de um segundo not
 | [`INSTALL.md`](INSTALL.md) | Instalar em um notebook (dois cliques no Windows); segundo notebook opcional |
 | [`OPERACAO.md`](OPERACAO.md) | Backup, restauração, atualização, logs, problemas comuns |
 | [`GUIA-DO-ADMIN.md`](GUIA-DO-ADMIN.md) | Como usar as telas no dia a dia |
+| [`INTEGRACAO.md`](INTEGRACAO.md) | Contrato com o sistema de impressão (pedidos do iFood, 99Food e WhatsApp) |
 | [`FINANCIAL-RULES.md`](FINANCIAL-RULES.md) | Regras e fórmulas financeiras oficiais |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md), [`DATABASE.md`](DATABASE.md), [`API.md`](API.md), [`DASHBOARD.md`](DASHBOARD.md) | Documentação técnica |
 | [`TEST-PLAN.md`](TEST-PLAN.md), [`AUDITORIA.md`](AUDITORIA.md) | Plano de testes e auditoria técnica |

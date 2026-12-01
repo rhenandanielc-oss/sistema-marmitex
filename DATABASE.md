@@ -226,6 +226,14 @@ Ações: `LOGIN_SUCCESS`, `LOGIN_FAILED`, `LOGOUT`, `CREATE`, `UPDATE`, `ACTIVAT
 
 Itens iniciais: Almoço/Janta (R$ 20,00), Café da manhã (R$ 10,00), Café da tarde (R$ 10,00), Refrigerante (R$ 0,00 — brinde). Preços ajustáveis em *Itens*.
 
+### 3.10 Integração (migration 0006)
+
+* `sales_channels`: `code` (IFOOD, 99FOOD, WHATSAPP, único), `name`, `customer_id` (cliente do canal), `commission_own_pct`, `commission_app_pct`, `payment_fee_pct` (0–100), `version`. A migration cria os clientes "iFood", "99Food" e "WhatsApp (delivery)".
+* `integration_keys`: `label`, `key_hash` (SHA-256, único), `last_used_at`, `revoked_at`.
+* `integration_orders`: `source` + `external_id` (único), `order_date`, `status` (PENDENTE, CONFIRMADO, DESCARTADO, CANCELADO), `payload` (JSONB, o pedido como recebido/corrigido), `reasons` (JSONB), `delivered_by` (LOJA/APP), `total`, `fee_amount`, comprador resolvido, quem decidiu e quando.
+* `sales.integration_order_id` e `costs.integration_order_id` (FK, `ON DELETE SET NULL`): vendas e taxa geradas pelo pedido.
+* Tipo de custo **Taxa de aplicativo** (diário).
+
 ## 4. Dados iniciais (seed via migration)
 
 Categorias de custo, todas ativas:

@@ -43,6 +43,17 @@ Use **Procurar** para achar um comprador e **Só quem pediu** para conferir o di
 
 Para cadastrar quem pede por cada empresa (dono, encarregado, funcionários): **Empresas → Preços e WhatsApp**.
 
+### Pedidos dos apps (iFood, 99Food, WhatsApp)
+
+O sistema de impressão manda cada pedido para cá. Os pedidos claros já entram como venda (e a taxa do aplicativo entra como custo). O menu **Pedidos dos apps** mostra um número quando há pedidos **pendentes**:
+
+1. Leia o motivo (ex.: "não informado quem entregou", "empresa não reconhecida", dúvida do Haiku).
+2. Corrija o comprador, quem entregou (nosso entregador ou do app), "pago pelo app", itens, quantidades e preços.
+3. **Conferido — lançar**. Ou **Descartar** se não for pedido de verdade.
+4. Lançou errado? Na lista de baixo, **Desfazer** exclui a venda e a taxa.
+
+As vendas aparecem no Dashboard nos clientes **iFood**, **99Food** e **WhatsApp (delivery)**. As porcentagens ficam em **Administração → Taxas e integração** — confira no portal de cada app. Lá também se gera a **chave** que o sistema de impressão usa (copie na hora; ela não aparece de novo).
+
 ### Itens e preços
 
 * **Cadastros → Itens**: o que é vendido. Almoço e janta são o mesmo item (*Almoço/Janta*). Refrigerante tem preço 0 (brinde); preço zero só é aceito para bebidas e "outros".

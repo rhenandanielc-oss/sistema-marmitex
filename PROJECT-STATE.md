@@ -444,6 +444,14 @@ As decisões arquiteturais completas estão em `ARCHITECTURE.md` seção 5. Abai
 
 Decisões validadas com o negócio em 2026-10-02 (revisão da Fase 0):
 
+### 2026-12-01 — Integração com o sistema de impressão
+
+* O sistema de impressão (outro projeto; recebe iFood, 99Food e WhatsApp e interpreta com Claude Haiku 5.5) envia os pedidos para o B2B. O B2B lança vendas e a taxa do app como custo.
+* Um cliente por canal: iFood, 99Food, WhatsApp (delivery). Empreiteiras pelo WhatsApp → venda para a empresa.
+* Dúvida do Haiku ou das checagens → pendente; o dono confere. A confirmação do nome da pessoa é manual.
+* Taxas iniciais pesquisadas (iFood 12%/23% + 3,2%; 99Food 10,9%/8,9% + 3,2%), a confirmar no portal de cada app.
+* A chave da API da Anthropic fica só no sistema de impressão; o B2B não usa IA.
+
 ### 2026-11-15 — Pedidos do Dia e WhatsApp
 
 * Lançamento rápido numa folha comprador × item; "Repetir último dia"; grava só diferenças; desfazer; texto de confirmação para o cliente.
@@ -598,6 +606,11 @@ Possíveis categorias:
 ---
 
 # ÚLTIMAS ALTERAÇÕES
+
+### 2026-12-01 — Integração com o sistema de impressão
+
+* Migration 0006 (canais, chaves, pedidos recebidos, vínculo de vendas/custos, tipo de custo "Taxa de aplicativo"); `integration_service.py`; rotas `/integration/*`; telas **Pedidos dos apps** e **Taxas e integração**; contrato em `INTEGRACAO.md`.
+* O código do sistema de impressão ainda não estava no GitHub (repositório vazio): o contrato foi definido deste lado e deve ser implementado lá.
 
 ### 2026-11-15 — Pedidos do Dia + Colar do WhatsApp
 

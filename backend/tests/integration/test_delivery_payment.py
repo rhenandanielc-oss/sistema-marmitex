@@ -1,6 +1,6 @@
 """Tipo de recebimento (retirada/entrega/obra) e situação de pagamento (pago/pendente)."""
 
-from tests.integration.helpers import make_sale
+from tests.integration.helpers import CHANNEL_CUSTOMERS, make_sale
 
 
 def test_registry_default_delivery_type(api):
@@ -18,7 +18,7 @@ def test_registry_default_delivery_type(api):
                                                       "version": edited["version"]}).status_code == 422
     # Separar clientes pelo tipo de recebimento.
     by_delivery = api.ok(api.get("/customers", params={"delivery_type": "ENTREGA"}))
-    assert {c["name"] for c in by_delivery["items"]} == {"João", "Maria"}
+    assert {c["name"] for c in by_delivery["items"]} - CHANNEL_CUSTOMERS == {"João", "Maria"}
     assert api.ok(api.get("/companies", params={"delivery_type": "RETIRADA"}))["total"] == 0
 
 

@@ -1,10 +1,20 @@
+import { useQuery } from '@tanstack/react-query'
 import { NavLink, Outlet } from 'react-router-dom'
 
+import { api } from '../api/client'
+import type { IntegrationOrdersPage } from '../api/types'
+
 import { useAuth } from '../auth/AuthContext'
-import { Button, cx } from '../components/ui'
+import { Badge, Button, cx } from '../components/ui'
 
 const SECTIONS: { title: string; links: { to: string; label: string }[] }[] = [
-  { title: 'Dia a dia', links: [{ to: '/pedidos', label: 'Pedidos do Dia' }] },
+  {
+    title: 'Dia a dia',
+    links: [
+      { to: '/pedidos', label: 'Pedidos do Dia' },
+      { to: '/pedidos-apps', label: 'Pedidos dos apps' },
+    ],
+  },
   { title: 'Visão geral', links: [{ to: '/dashboard', label: 'Dashboard' }] },
   {
     title: 'Lançamentos',
@@ -23,11 +33,25 @@ const SECTIONS: { title: string; links: { to: string; label: string }[] }[] = [
       { to: '/cadastros/categorias', label: 'Tipos de custo' },
     ],
   },
-  { title: 'Administração', links: [{ to: '/usuarios', label: 'Usuários' }] },
+  {
+    title: 'Administração',
+    links: [
+      { to: '/configuracoes/integracao', label: 'Taxas e integração' },
+      { to: '/usuarios', label: 'Usuários' },
+    ],
+  },
 ]
 
 export function Layout() {
   const { user, logout } = useAuth()
+  // Pedidos dos apps esperando conferência (aparece ao lado do menu).
+  const pending = useQuery({
+    queryKey: ['integration', 'orders', 'pending-count'],
+    queryFn: () => api.get<IntegrationOrdersPage>('/integration/orders', { status: 'PENDENTE', page_size: 1 }),
+    refetchInterval: 30_000,
+    retry: false,
+  })
+  const pendingCount = pending.data?.pending ?? 0
   return (
     <div className="flex min-h-screen">
       <aside className="w-56 shrink-0 border-r border-slate-200 bg-white">
@@ -44,6 +68,9 @@ export function Layout() {
                   className={({ isActive }) => cx('block rounded-md px-2 py-1.5 text-sm',
                     isActive ? 'bg-brand-50 font-medium text-brand-700' : 'text-slate-700 hover:bg-slate-100')}>
                   {link.label}
+                  {link.to === '/pedidos-apps' && pendingCount > 0 && (
+                    <span className="ml-2"><Badge tone="amber">{pendingCount}</Badge></span>
+                  )}
                 </NavLink>
               ))}
             </div>

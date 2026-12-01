@@ -384,6 +384,20 @@ Parâmetros comuns de período: `period` (`today` \| `week` \| `month` \| `last_
 
 Vendas (`/sales`) aceitam `product_id` (padrão Almoço/Janta) e `unit_price`/`payment_status` opcionais (preço combinado e pagamento padrão do comprador). `SaleRead` e o histórico trazem `product` e `is_gift`. Dashboard geral e por comprador trazem `items[{product_id, name, kind, quantity, revenue, gift_quantity}]`. Empresas e clientes têm `default_payment_status`.
 
+### 3.13 Integração com o sistema de impressão
+
+Contrato completo em [`INTEGRACAO.md`](INTEGRACAO.md).
+
+| Método | Rota | Descrição |
+|---|---|---|
+| POST | `/integration/orders` | **Sem login; header `X-Integration-Key`.** Recebe um pedido; responde `{id, status, result: lancado/pendente/duplicado/cancelado/sem_alteracao, reasons}` |
+| GET | `/integration/orders?status&start_date&end_date&page&page_size` | Pedidos recebidos + `pending` (quantos pendentes) |
+| POST | `/integration/orders/{id}/confirm` | Lança um pendente com correções opcionais `{buyer_type, buyer_id, delivered_by, paid_online, items}` (422 se ainda faltar algo; 409 se já resolvido) |
+| POST | `/integration/orders/{id}/discard` | Descarta um pendente ou desfaz um lançado (venda e taxa excluídas logicamente) |
+| GET / PATCH | `/integration/channels` · `/integration/channels/{code}` | Taxas por canal (`commission_own_pct`, `commission_app_pct`, `payment_fee_pct`, `version`) |
+| GET / POST | `/integration/keys` | Lista / gera chave (texto da chave só na resposta da criação; guardada como SHA-256) |
+| POST | `/integration/keys/{id}/revoke` | Revoga a chave |
+
 ### 3.11 Auditoria (ADMIN)
 
 | Método | Rota | Descrição |

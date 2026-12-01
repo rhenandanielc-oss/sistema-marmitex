@@ -34,6 +34,8 @@ class Cost(IdMixin, TimestampMixin, VersionMixin, AuthorMixin, Base):
         Index("ix_costs_cost_date", "cost_date", postgresql_where=text("deleted_at IS NULL")),
         Index("ix_costs_type_date", "cost_type", "cost_date", postgresql_where=text("deleted_at IS NULL")),
         Index("ix_costs_category_date", "category_id", "cost_date", postgresql_where=text("deleted_at IS NULL")),
+        Index("ix_costs_integration_order", "integration_order_id",
+              postgresql_where=text("integration_order_id IS NOT NULL")),
     )
 
     category_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
@@ -42,6 +44,8 @@ class Cost(IdMixin, TimestampMixin, VersionMixin, AuthorMixin, Base):
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     description: Mapped[str | None] = mapped_column(String(500))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    integration_order_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("integration_orders.id", ondelete="SET NULL"))
     deleted_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
 
     category: Mapped[CostCategory] = relationship(

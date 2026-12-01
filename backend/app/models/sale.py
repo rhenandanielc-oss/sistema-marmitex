@@ -48,6 +48,8 @@ class Sale(IdMixin, TimestampMixin, VersionMixin, AuthorMixin, Base):
         Index("ix_sales_buyer_type_date", "buyer_type", "sale_date", postgresql_where=text("deleted_at IS NULL")),
         Index("ix_sales_payment_status_date", "payment_status", "sale_date",
               postgresql_where=text("deleted_at IS NULL")),
+        Index("ix_sales_integration_order", "integration_order_id",
+              postgresql_where=text("integration_order_id IS NOT NULL")),
     )
 
     buyer_type: Mapped[str] = mapped_column(String(10), nullable=False)
@@ -64,6 +66,8 @@ class Sale(IdMixin, TimestampMixin, VersionMixin, AuthorMixin, Base):
                                                 server_default="PENDENTE")
     notes: Mapped[str | None] = mapped_column(String(500))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    integration_order_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("integration_orders.id", ondelete="SET NULL"))
     deleted_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
 
     company: Mapped[Company | None] = relationship(lazy="joined")
