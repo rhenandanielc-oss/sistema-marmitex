@@ -41,6 +41,10 @@ class IncomingOrder(InputModel):
     customer_delivery_fee: Decimal = Field(Decimal("0"), ge=0, le=Decimal("9999.99"), max_digits=12,
                                            decimal_places=2)
     payment_method: Literal["PIX", "DINHEIRO", "CARTAO", "APP"] | None = None
+    # Total pago pelo cliente: com ele o B2B descobre o cupom (itens + entrega − total − parte do app)
+    order_total: Decimal | None = Field(None, ge=0, le=Decimal("99999.99"), max_digits=12, decimal_places=2)
+    app_funded_discount: Decimal = Field(Decimal("0"), ge=0, le=Decimal("99999.99"), max_digits=12,
+                                         decimal_places=2)
     items: list[IncomingItem] = Field(default_factory=list, max_length=100)
     notes: str | None = Field(None, max_length=500)
     raw_text: str | None = Field(None, max_length=10000)
@@ -63,6 +67,7 @@ class OrderRead(OutputModel):
     delivered_by: str | None
     total: MoneyOut
     fee_amount: MoneyOut
+    discount_amount: MoneyOut
     buyer_type: str | None
     buyer_id: int | None
     buyer_name: str | None = None

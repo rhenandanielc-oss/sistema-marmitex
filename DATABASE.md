@@ -233,6 +233,7 @@ Itens iniciais: Almoço/Janta (R$ 20,00), Café da manhã (R$ 10,00), Café da t
 * `integration_orders`: `source` + `external_id` (único), `order_date`, `status` (PENDENTE, CONFIRMADO, DESCARTADO, CANCELADO), `payload` (JSONB, o pedido como recebido/corrigido), `reasons` (JSONB), `delivered_by` (LOJA/APP), `total`, `fee_amount`, comprador resolvido, quem decidiu e quando.
 * `sales.integration_order_id` e `costs.integration_order_id` (FK, `ON DELETE SET NULL`): vendas e taxa geradas pelo pedido.
 * Tipo de custo **Taxa de aplicativo** (diário).
+* Migration 0008: `integration_orders.discount_amount` e tipo de custo **Desconto / cupom** (diário).
 * Migration 0007: item **Taxa de entrega** (tipo OUTRO, inativo para não virar coluna na folha), usado pela integração.
 
 ## 4. Dados iniciais (seed via migration)

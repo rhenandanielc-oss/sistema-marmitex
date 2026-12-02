@@ -26,7 +26,7 @@ def test_upgrade_downgrade_upgrade_and_models_match():
             seeded = conn.execute(text("SELECT name, cost_type FROM cost_categories ORDER BY id")).all()
     finally:
         engine.dispose()
-    assert len(seeded) == 11  # 10 iniciais + "Taxa de aplicativo" (0006)
+    assert len(seeded) == 12  # 10 iniciais + "Taxa de aplicativo" (0006) + "Desconto / cupom" (0008)
     assert ("Ingredientes", "CUSTO_DIARIO") in seeded
     assert ("Aluguel", "CUSTO_FIXO") in seeded
     assert sum(1 for _, t in seeded if t == "CUSTO_FIXO") == 5

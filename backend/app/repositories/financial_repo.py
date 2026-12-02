@@ -11,7 +11,7 @@ from typing import Any
 from sqlalchemy import and_, case, distinct, func, select, tuple_
 from sqlalchemy.orm import Session
 
-from app.models import Company, Cost, Customer, IntegrationOrder, Product, Sale
+from app.models import Company, Cost, CostCategory, Customer, IntegrationOrder, Product, Sale
 from app.models.enums import BuyerType, CostType, PaymentStatus, ProductKind
 from app.services.financial_engine import ZERO, BuyerTotals, CostTotals, SalesTotals
 
@@ -174,17 +174,24 @@ def app_fees(db: Session, start: date, end: date) -> list[dict[str, Any]]:
         .where(Sale.deleted_at.is_(None), Sale.sale_date.between(start, end),
                IntegrationOrder.source.in_(("IFOOD", "99FOOD")))
         .group_by(IntegrationOrder.source)).all())
-    fees: dict[str, Decimal] = dict(db.execute(  # type: ignore[arg-type]
-        select(IntegrationOrder.source, func.sum(Cost.amount))
+    is_coupon = func.lower(CostCategory.name) == "desconto / cupom"
+    cost_rows = db.execute(
+        select(IntegrationOrder.source, func.sum(case((is_coupon, 0), else_=Cost.amount)),
+               func.sum(case((is_coupon, Cost.amount), else_=0)))
         .join(IntegrationOrder, Cost.integration_order_id == IntegrationOrder.id)
+        .join(CostCategory, Cost.category_id == CostCategory.id)
         .where(Cost.deleted_at.is_(None), Cost.cost_date.between(start, end),
                IntegrationOrder.source.in_(("IFOOD", "99FOOD")))
-        .group_by(IntegrationOrder.source)).all())
+        .group_by(IntegrationOrder.source)).all()
+    fees = {r[0]: r[1] for r in cost_rows}
+    coupons = {r[0]: r[2] for r in cost_rows}
     out = []
     for source, name in (("IFOOD", "iFood"), ("99FOOD", "99Food")):
         gross = Decimal(sales.get(source) or 0).quantize(ZERO)
         fee = Decimal(fees.get(source) or 0).quantize(ZERO)
-        pct = (fee * 100 / gross).quantize(ZERO, rounding=ROUND_HALF_UP) if gross else None
+        coupon = Decimal(coupons.get(source) or 0).quantize(ZERO)
+        lost = fee + coupon
+        pct = (lost * 100 / gross).quantize(ZERO, rounding=ROUND_HALF_UP) if gross else None
         out.append({"source": source, "name": name, "orders": int(orders.get(source) or 0), "gross": gross,
-                    "fees": fee, "net": gross - fee, "fee_percent": pct})
+                    "fees": fee, "coupons": coupon, "net": gross - lost, "fee_percent": pct})
     return out

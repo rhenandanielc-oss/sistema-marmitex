@@ -113,7 +113,8 @@ def summary(admin: AdminUser, db: DbSession, period: PeriodDep) -> SummaryOut:
     items = financial_repo.items_by_product(db, period.start_date, period.end_date)
     apps = financial_repo.app_fees(db, period.start_date, period.end_date)
     return SummaryOut(period=_period_out(period), items=[ItemTotal(**i) for i in items],
-                      apps=[AppFee(**a) for a in apps], apps_fees_total=sum((a["fees"] for a in apps), Decimal(0)),
+                      apps=[AppFee(**a) for a in apps],
+                      apps_fees_total=sum((a["fees"] + a["coupons"] for a in apps), Decimal(0)),
                       **s.__dict__)
 
 

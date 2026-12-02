@@ -34,9 +34,11 @@ def test_summary_matches_api_doc(api, ref):
         "pending_revenue": "1535.00",
         "items": [{"product_id": body["items"][0]["product_id"], "name": "Almoço/Janta", "kind": "MARMITA",
                    "quantity": 80, "revenue": "1535.00", "gift_quantity": 0}],
-        "apps": [{"source": "IFOOD", "name": "iFood", "orders": 0, "gross": "0.00", "fees": "0.00", "net": "0.00",
+        "apps": [{"source": "IFOOD", "name": "iFood", "orders": 0, "gross": "0.00", "fees": "0.00",
+                  "coupons": "0.00", "net": "0.00",
                   "fee_percent": None},
-                 {"source": "99FOOD", "name": "99Food", "orders": 0, "gross": "0.00", "fees": "0.00", "net": "0.00",
+                 {"source": "99FOOD", "name": "99Food", "orders": 0, "gross": "0.00", "fees": "0.00",
+                  "coupons": "0.00", "net": "0.00",
                   "fee_percent": None}],
         "apps_fees_total": "0.00",
     }

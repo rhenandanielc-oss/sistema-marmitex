@@ -69,6 +69,8 @@ X-Integration-Key: {MARMITEX_KEY}
 | `paid_online` | não | `true` se foi pago pelo app (cobra a taxa de pagamento) |
 | `app_delivery_fee` | não | Frete cobrado pelo app do restaurante (ex.: 99Food logística por km) |
 | `customer_delivery_fee` | não | Taxa de entrega paga pelo cliente. Vira venda no item "Taxa de entrega" quando a entrega é nossa (`delivered_by` ≠ `APP`, e sempre no WhatsApp). Não entra na base da comissão |
+| `order_total` | recomendado | **Total que o cliente pagou** (com entrega e descontos). Com ele o B2B descobre o cupom: `itens + customer_delivery_fee − order_total − app_funded_discount` |
+| `app_funded_discount` | não | Parte do desconto **bancada pelo app** (iFood: `benefits[].sponsorshipValues` com `IFOOD`). Sem informar, o B2B considera o desconto todo do restaurante |
 | `payment_method` | não | `PIX`, `DINHEIRO`, `CARTAO` ou `APP` (vai na observação; no WhatsApp marca a venda como paga) |
 | `items[].kind` | sim* | `MARMITA` (almoço/janta, marmitex de qualquer tamanho), `CAFE_MANHA`, `CAFE_TARDE`, `BEBIDA`, `OUTRO` |
 | `items[].quantity` | sim | Inteiro ≥ 1 |

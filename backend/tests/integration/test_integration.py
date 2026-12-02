@@ -163,7 +163,7 @@ def test_dashboard_shows_what_each_app_takes(client, api, key):
     assert cancelled["result"] == "lancado"
     apps = {a["source"]: a for a in api.ok(api.get("/dashboard/summary", params={"period": "today"}))["apps"]}
     assert apps["IFOOD"] == {"source": "IFOOD", "name": "iFood", "orders": 2, "gross": "100.00", "fees": "19.10",
-                             "net": "80.90", "fee_percent": "19.10"}
+                             "coupons": "0.00", "net": "80.90", "fee_percent": "19.10"}
     assert apps["99FOOD"]["fees"] == "2.18" and apps["99FOOD"]["fee_percent"] == "10.90"
     summary = api.ok(api.get("/dashboard/summary", params={"period": "today"}))
     assert summary["apps_fees_total"] == "21.28"
@@ -220,3 +220,35 @@ def test_order_exactly_as_printing_system_sends(client, key, db):
     # cancelamento de um pedido que nunca chegou, com data
     assert send(client, key, {"source": "IFOOD", "external_id": "X-9", "status": "CANCELADO",
                               "order_date": "2026-09-30", "items": []})["result"] == "cancelado"
+
+
+def test_coupon_found_from_order_total(client, api, key, db):
+    # Itens 50,00 + entrega 6,00 (nossa) = 56,00; cliente pagou 46,00 → 10,00 de desconto.
+    base = {**IFOOD, "paid_online": False, "customer_delivery_fee": "6.00"}
+    out = send(client, key, {**base, "external_id": "C-1", "order_total": "46.00"})
+    assert out["result"] == "lancado"
+    assert sum(s.subtotal for s in alive_sales(db, out["id"])) == 56  # venda pelo valor cheio
+    costs = {c.category.name: str(c.amount) for c in alive_costs(db, out["id"])}
+    assert costs == {"Taxa de aplicativo": "6.00", "Desconto / cupom": "10.00"}
+
+    # Cupom de 10,00 com 4,00 bancados pelo iFood: o restaurante perde só 6,00.
+    out = send(client, key, {**base, "external_id": "C-2", "order_total": "46.00", "app_funded_discount": "4.00"})
+    assert {c.category.name: str(c.amount) for c in alive_costs(db, out["id"])}["Desconto / cupom"] == "6.00"
+
+    # Total maior que itens + entrega (taxa de serviço do app cobrada do cliente): não é cupom.
+    out = send(client, key, {**base, "external_id": "C-3", "order_total": "57.99"})
+    assert [c.category.name for c in alive_costs(db, out["id"])] == ["Taxa de aplicativo"]
+
+    # Sem total: não dá para saber, nenhum cupom.
+    out = send(client, key, {**base, "external_id": "C-4"})
+    assert [c.category.name for c in alive_costs(db, out["id"])] == ["Taxa de aplicativo"]
+
+    # Cancelar desfaz também o cupom.
+    send(client, key, {"source": "IFOOD", "external_id": "C-1", "status": "CANCELADO"})
+    assert alive_costs(db, out["id"] - 3) == []
+
+    apps = {a["source"]: a for a in api.ok(api.get("/dashboard/summary", params={"period": "today"}))["apps"]}
+    assert apps["IFOOD"]["coupons"] == "6.00" and apps["IFOOD"]["fees"] == "18.00"
+    assert apps["IFOOD"]["net"] == "144.00"  # 168,00 − 18,00 − 6,00
+    orders = api.ok(api.get("/integration/orders", params={"status": "CONFIRMADO"}))["items"]
+    assert {o["external_id"]: o["discount_amount"] for o in orders}["C-2"] == "6.00"
