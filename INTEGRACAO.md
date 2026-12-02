@@ -68,6 +68,8 @@ X-Integration-Key: {MARMITEX_KEY}
 | `delivered_by` | **sim no iFood/99Food** | `LOJA` (nosso entregador ou retirada) ou `APP` (entregador do iFood/99). Sem isso o pedido fica pendente |
 | `paid_online` | não | `true` se foi pago pelo app (cobra a taxa de pagamento) |
 | `app_delivery_fee` | não | Frete cobrado pelo app do restaurante (ex.: 99Food logística por km) |
+| `customer_delivery_fee` | não | Taxa de entrega paga pelo cliente. Vira venda no item "Taxa de entrega" quando a entrega é nossa (`delivered_by` ≠ `APP`, e sempre no WhatsApp). Não entra na base da comissão |
+| `payment_method` | não | `PIX`, `DINHEIRO`, `CARTAO` ou `APP` (vai na observação; no WhatsApp marca a venda como paga) |
 | `items[].kind` | sim* | `MARMITA` (almoço/janta, marmitex de qualquer tamanho), `CAFE_MANHA`, `CAFE_TARDE`, `BEBIDA`, `OUTRO` |
 | `items[].quantity` | sim | Inteiro ≥ 1 |
 | `items[].unit_price` | sim nos apps | Preço unitário cobrado do cliente. No WhatsApp de empreiteira pode omitir: usa o preço combinado |
@@ -84,7 +86,7 @@ para o dono escolher.
 | `sender` | Nome ou número de quem mandou a mensagem (como aparece no WhatsApp) |
 | `company_hint` | Empresa que o Haiku identificou na mensagem (ex.: `"Raimundo"`) |
 | `is_company` | `true` se o Haiku acha que é pedido de empreiteira |
-| `paid` | `true` se o cliente já pagou (delivery comum) |
+| `paid` | `true` se o cliente já pagou (delivery comum). Com `payment_method` informado não é preciso |
 | `delivery` | `false` se o cliente vai retirar |
 
 Regras no B2B:
@@ -95,6 +97,11 @@ Regras no B2B:
 * `is_company: true` e empresa não reconhecida → **pendente** ("empresa não reconhecida — escolha o comprador").
 * Pedido comum (não é empreiteira) → cliente **WhatsApp (delivery)**.
 * A confirmação do nome da pessoa é feita pelo dono na tela de pendentes.
+
+### Quando enviar
+
+Envie quando o pedido **for para a cozinha (impresso)**. Pix: só depois do comprovante conferido (enquanto
+estiver "aguardando comprovante", não envie). Dinheiro e cartão: no momento da impressão (cobrados na entrega).
 
 ### Quando mandar `PENDENTE`
 
@@ -133,7 +140,13 @@ Valores iniciais (editáveis em *Taxas e integração*): iFood 12% (própria) / 
 99Food 10,9% (própria) / 8,9% (app) / 3,2% pagamento. As mensalidades dos apps são lançadas pelo dono como custo
 fixo.
 
-## 6. Teste rápido
+## 6. Cliente pronto
+
+* **Node.js** (o sistema de impressão): [`integracao/marmitex.js`](integracao/marmitex.js) — copie para `src/` e chame
+  `await enviarPedido(pedido)` depois de imprimir; `reenviarFila()` a cada 5 minutos.
+* Python: [`integracao/enviar_pedido.py`](integracao/enviar_pedido.py).
+
+## 7. Teste rápido
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/integration/orders \

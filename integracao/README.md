@@ -6,7 +6,8 @@ pedidos para o **Sistema Marmitex B2B**, que lança as vendas e as taxas dos apl
 | Arquivo | Para quê |
 |---|---|
 | [`../INTEGRACAO.md`](../INTEGRACAO.md) | **Contrato completo**: endereço, chave, campos, respostas, regras e taxas |
-| [`enviar_pedido.py`](enviar_pedido.py) | Cliente de exemplo pronto (Python, só biblioteca padrão), com fila local se o B2B estiver fora do ar |
+| [`marmitex.js`](marmitex.js) | **Cliente pronto para o sistema de impressão (Node.js 20+, sem dependências)**, com fila local se o B2B estiver fora do ar |
+| [`enviar_pedido.py`](enviar_pedido.py) | O mesmo cliente em Python |
 | [`exemplos/`](exemplos) | Pedidos de exemplo em JSON: iFood, 99Food, WhatsApp de empreiteira, dúvida do Haiku e cancelamento |
 
 ## Passo a passo (para o dono)
@@ -39,7 +40,9 @@ pedidos para o **Sistema Marmitex B2B**, que lança as vendas e as taxas dos apl
 > 5. **Sempre que o Haiku tiver qualquer dúvida**, mandar `"status": "PENDENTE"` com os motivos em `reasons`
 >    (em português). Eu confiro no B2B.
 > 6. Pedido cancelado no app: reenviar com `"status": "CANCELADO"`.
-> 7. Se o B2B estiver fora do ar, guardar o pedido e tentar de novo depois (como no `enviar_pedido.py`).
+> 7. Use o cliente pronto `integracao/marmitex.js` (copie para `src/marmitex.js`): chame `enviarPedido()` quando o
+>    pedido for impresso (Pix: só depois do comprovante conferido) e `reenviarFila()` a cada 5 minutos.
+>    Mande também `customer_delivery_fee` (taxa de entrega paga pelo cliente) e `payment_method`.
 > 8. Ler `MARMITEX_URL` e `MARMITEX_KEY` de um `.env` que esteja no `.gitignore`. Nunca subir chaves para o
 >    GitHub (nem a do B2B, nem a da Anthropic).
 >
@@ -52,8 +55,8 @@ pedidos para o **Sistema Marmitex B2B**, que lança as vendas e as taxas dos apl
 ```bash
 export MARMITEX_URL=http://localhost:8080
 export MARMITEX_KEY=mx_...            # a chave gerada no B2B
-python enviar_pedido.py exemplos/ifood-entrega-propria.json
-python enviar_pedido.py exemplos/cancelamento.json      # desfaz o teste
+node marmitex.js exemplos/ifood-entrega-propria.json    # ou: python enviar_pedido.py ...
+node marmitex.js exemplos/cancelamento.json             # desfaz o teste
 ```
 
 Respostas possíveis: `lancado`, `pendente`, `duplicado`, `cancelado`, `sem_alteracao` (ver `INTEGRACAO.md` seção 4).
