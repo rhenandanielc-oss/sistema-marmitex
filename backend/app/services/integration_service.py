@@ -301,6 +301,13 @@ def _undo(db: Session, order: IntegrationOrder, user_id: int | None) -> None:
                      before=before, after=audit.snapshot(entity))
 
 
+def _order_date(data: dict[str, Any]) -> date:
+    value = data.get("order_date")
+    if isinstance(value, date):
+        return value
+    return date.fromisoformat(str(value)) if value else clock.today()
+
+
 def receive(db: Session, data: dict[str, Any]) -> tuple[IntegrationOrder, str]:
     """Recebe um pedido do sistema de impressão. Devolve (pedido, resultado)."""
     source, external_id = data["source"], data["external_id"]
@@ -322,14 +329,14 @@ def receive(db: Session, data: dict[str, Any]) -> tuple[IntegrationOrder, str]:
         else:
             return order, "duplicado"
     elif requested == "CANCELADO":
-        order = IntegrationOrder(source=source, external_id=external_id, order_date=data.get("order_date")
-                                 or clock.today(), status="CANCELADO", payload=data, reasons=[])
+        order = IntegrationOrder(source=source, external_id=external_id, order_date=_order_date(data),
+                                 status="CANCELADO", payload=data, reasons=[])
         db.add(order)
         commit(db)
         return order, "cancelado"
 
     order = IntegrationOrder(source=source, external_id=external_id,
-                             order_date=data.get("order_date") or clock.today(), status="PENDENTE",
+                             order_date=_order_date(data), status="PENDENTE",
                              payload=data, reasons=[], delivered_by=data.get("delivered_by"))
     db.add(order)
     flush(db)

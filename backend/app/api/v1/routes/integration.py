@@ -42,11 +42,9 @@ def integration_key(db: DbSession, x_integration_key: Annotated[str | None, Head
 @router.post("/orders", response_model=IncomingResult, summary="Recebe um pedido do sistema de impressão",
              dependencies=[Depends(integration_key)])
 def receive(data: IncomingOrder, db: DbSession) -> IncomingResult:
-    payload = _json(data)
+    payload = _json(data)  # só tipos JSON (a data vai como "AAAA-MM-DD"): o pedido é guardado em JSONB
     if payload.get("order_date") is None:
         payload.pop("order_date", None)
-    else:
-        payload["order_date"] = data.order_date
     order, result = svc.receive(db, payload)
     return IncomingResult(id=order.id, status=order.status, result=result, reasons=order.reasons)
 

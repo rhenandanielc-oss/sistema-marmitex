@@ -197,3 +197,26 @@ def test_delivery_fee_item_hidden_from_day_sheet(api, client, key):
                        "items": [{"kind": "MARMITA", "quantity": 1, "unit_price": "20"}]})
     names = [p["name"] for p in api.ok(api.get("/products", params={"active": "true"}))["items"]]
     assert "Taxa de entrega" not in names
+
+
+def test_order_exactly_as_printing_system_sends(client, key, db):
+    """Corpo como o src/b2b.js do sistema de impressão monta (com order_date, reasons vazio, notes...)."""
+    body = {"source": "WHATSAPP", "external_id": "WA-20260930-001", "status": "CONFIRMADO", "reasons": [],
+            "order_date": "2026-09-30", "customer_name": "Carlos", "customer_phone": "11988887777",
+            "items": [{"kind": "MARMITA", "name": "Marmita G bife | sem feijão", "quantity": 2, "unit_price": "32.00"},
+                      {"kind": "BEBIDA", "name": "Coca-Cola lata", "quantity": 1, "unit_price": "6.00"}],
+            "customer_delivery_fee": "5.00", "payment_method": "DINHEIRO",
+            "notes": "Rua Santa Clara, 200 - Centro | troco para 100.00", "sender": "Carlos", "delivery": True}
+    out = send(client, key, body)
+    assert out["result"] == "lancado"
+    sales = alive_sales(db, out["id"])
+    assert sum(s.subtotal for s in sales) == 75 and {s.sale_date.isoformat() for s in sales} == {"2026-09-30"}
+    assert send(client, key, body)["result"] == "duplicado"
+    # data passada também vale; data futura fica pendente
+    out = send(client, key, {**body, "external_id": "WA-1", "order_date": "2026-09-28"})
+    assert {s.sale_date.isoformat() for s in alive_sales(db, out["id"])} == {"2026-09-28"}
+    out = send(client, key, {**body, "external_id": "WA-2", "order_date": "2026-10-01"})
+    assert out["result"] == "pendente" and "data do pedido no futuro" in out["reasons"]
+    # cancelamento de um pedido que nunca chegou, com data
+    assert send(client, key, {"source": "IFOOD", "external_id": "X-9", "status": "CANCELADO",
+                              "order_date": "2026-09-30", "items": []})["result"] == "cancelado"
