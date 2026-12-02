@@ -37,6 +37,10 @@ class IncomingOrder(InputModel):
     paid: bool = False
     delivery: bool = True
     app_delivery_fee: Decimal = Field(Decimal("0"), ge=0, le=Decimal("9999.99"), max_digits=12, decimal_places=2)
+    # Taxa de entrega paga pelo cliente (vira receita no item "Taxa de entrega" quando a entrega é nossa)
+    customer_delivery_fee: Decimal = Field(Decimal("0"), ge=0, le=Decimal("9999.99"), max_digits=12,
+                                           decimal_places=2)
+    payment_method: Literal["PIX", "DINHEIRO", "CARTAO", "APP"] | None = None
     items: list[IncomingItem] = Field(default_factory=list, max_length=100)
     notes: str | None = Field(None, max_length=500)
     raw_text: str | None = Field(None, max_length=10000)

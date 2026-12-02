@@ -40,6 +40,7 @@ from app.services.contacts_service import ContactMatcher
 from app.services.financial_engine import ZERO, sale_subtotal
 
 FEE_CATEGORY = "Taxa de aplicativo"
+DELIVERY_ITEM = "Taxa de entrega"
 APPS = ("IFOOD", "99FOOD")
 HUNDRED = Decimal(100)
 
@@ -204,13 +205,23 @@ def _resolve(db: Session, order: IntegrationOrder, data: dict[str, Any]) -> Reso
             continue
         lines.append((product, qty, price))
 
+    items_total = sum((sale_subtotal(p, q) for _, q, p in lines), ZERO)
+    # Taxa de entrega paga pelo cliente: receita nossa quando a entrega é nossa (com entregador do app, é do app).
+    delivery_fee = Decimal(str(data.get("customer_delivery_fee") or "0")).quantize(ZERO)
+    if delivery_fee > 0 and order.delivered_by != "APP":
+        delivery_product = db.scalar(select(Product).where(func.lower(Product.name) == DELIVERY_ITEM.lower()))
+        if delivery_product is None:
+            reasons.append(f"item '{DELIVERY_ITEM}' não cadastrado — cadastre em Itens")
+        else:
+            lines.append((delivery_product, 1, delivery_fee))
     total = sum((sale_subtotal(p, q) for _, q, p in lines), ZERO)
     fee = ZERO
     if order.source in APPS:
         if order.delivered_by is None:
             reasons.append("não informado quem entregou (loja ou entregador do app)")
         app_fee = Decimal(str(data.get("app_delivery_fee") or "0")).quantize(ZERO)
-        fee = compute_fee(channel, total, order.delivered_by, bool(data.get("paid_online")), app_fee)
+        # A comissão é calculada sobre os itens (sem a taxa de entrega).
+        fee = compute_fee(channel, items_total, order.delivered_by, bool(data.get("paid_online")), app_fee)
         if fee > total and total > 0:
             reasons.append(f"taxa ({fee}) maior que o pedido ({total}) — confira as porcentagens")
     if order.order_date > clock.today():
@@ -226,7 +237,9 @@ def _launch(db: Session, order: IntegrationOrder, r: Resolved, data: dict[str, A
     payment: str
     if is_app or order.source == "WHATSAPP" and r.buyer_type == BuyerType.CUSTOMER:
         delivery = DeliveryType.ENTREGA if data.get("delivery", True) else DeliveryType.RETIRADA
-        payment = PaymentStatus.PAGO if is_app or data.get("paid") else PaymentStatus.PENDENTE
+        # Delivery: Pix só é enviado depois do comprovante; dinheiro/cartão são cobrados na entrega.
+        paid = is_app or data.get("paid") or data.get("payment_method") in ("PIX", "DINHEIRO", "CARTAO", "APP")
+        payment = PaymentStatus.PAGO if paid else PaymentStatus.PENDENTE
     else:
         delivery = r.buyer.default_delivery_type
         payment = PaymentStatus.PAGO if data.get("paid") else r.buyer.default_payment_status
@@ -234,6 +247,9 @@ def _launch(db: Session, order: IntegrationOrder, r: Resolved, data: dict[str, A
     note_parts = [f"{label} #{order.external_id}"]
     if data.get("customer_name"):
         note_parts.append(str(data["customer_name"]))
+    if data.get("payment_method"):
+        note_parts.append({"PIX": "Pix", "DINHEIRO": "dinheiro", "CARTAO": "cartão", "APP": "pago no app"}.get(
+            str(data["payment_method"]), str(data["payment_method"])))
     if data.get("notes"):
         note_parts.append(str(data["notes"]))
     notes = " · ".join(note_parts)[:500]

@@ -167,3 +167,33 @@ def test_dashboard_shows_what_each_app_takes(client, api, key):
     assert apps["99FOOD"]["fees"] == "2.18" and apps["99FOOD"]["fee_percent"] == "10.90"
     summary = api.ok(api.get("/dashboard/summary", params={"period": "today"}))
     assert summary["apps_fees_total"] == "21.28"
+
+
+def test_customer_delivery_fee_is_revenue_when_we_deliver(client, key, db):
+    out = send(client, key, {"source": "WHATSAPP", "external_id": "wa-entrega", "sender": "Ana",
+                             "payment_method": "PIX", "customer_delivery_fee": "5.00",
+                             "items": [{"kind": "MARMITA", "name": "Marmitex G", "quantity": 2,
+                                        "unit_price": "22.00"}]})
+    assert out["result"] == "lancado"
+    sales = alive_sales(db, out["id"])
+    assert sorted((s.product.name, str(s.subtotal)) for s in sales) == [("Almoço/Janta", "44.00"),
+                                                                      ("Taxa de entrega", "5.00")]
+    assert {s.payment_status for s in sales} == {"PAGO"} and "Pix" in sales[0].notes
+
+    # iFood com entrega nossa: a taxa de entrega é receita, mas a comissão é só sobre os itens.
+    out = send(client, key, {**IFOOD, "external_id": "A-entrega", "paid_online": False,
+                             "customer_delivery_fee": "6.00"})
+    assert sum(s.subtotal for s in alive_sales(db, out["id"])) == 56
+    assert str(alive_costs(db, out["id"])[0].amount) == "6.00"  # 12% de 50,00
+
+    # Entregador do app: a taxa de entrega fica com o app, não entra como venda nossa.
+    out = send(client, key, {**IFOOD, "external_id": "A-app", "delivered_by": "APP", "customer_delivery_fee": "6.00"})
+    assert sum(s.subtotal for s in alive_sales(db, out["id"])) == 50
+
+
+def test_delivery_fee_item_hidden_from_day_sheet(api, client, key):
+    send(client, key, {"source": "WHATSAPP", "external_id": "wa-x", "sender": "Bia", "paid": True,
+                       "customer_delivery_fee": "4.00",
+                       "items": [{"kind": "MARMITA", "quantity": 1, "unit_price": "20"}]})
+    names = [p["name"] for p in api.ok(api.get("/products", params={"active": "true"}))["items"]]
+    assert "Taxa de entrega" not in names

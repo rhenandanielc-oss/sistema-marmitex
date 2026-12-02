@@ -21,7 +21,8 @@ def _save(api, rows, day=DAY, status=200):
 
 def test_seeded_products(api):
     p = _products(api)
-    assert set(p) == {"MARMITA", "CAFE_MANHA", "CAFE_TARDE", "BEBIDA"}
+    assert set(p) == {"MARMITA", "CAFE_MANHA", "CAFE_TARDE", "BEBIDA", "OUTRO"}
+    assert p["OUTRO"]["name"] == "Taxa de entrega" and not p["OUTRO"]["is_active"]  # 0007, usado pela integração
     assert p["MARMITA"]["name"] == "Almoço/Janta"
     assert p["BEBIDA"]["default_price"] == "0.00"
 

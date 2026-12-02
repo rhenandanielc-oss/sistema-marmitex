@@ -83,7 +83,7 @@ def test_0005_converts_existing_sales_and_seeds_prices():
         engine.dispose()
     assert kinds == ["MARMITA"]
     assert str(price) == "19.50"  # preço da venda mais recente
-    assert [(n, k) for n, k, _ in products] == [
+    assert [(n, k) for n, k, _ in products[:4]] == [
         ("Almoço/Janta", "MARMITA"), ("Café da manhã", "CAFE_MANHA"), ("Café da tarde", "CAFE_TARDE"),
         ("Refrigerante", "BEBIDA")]
     assert str(products[3][2]) == "0.00"  # refrigerante: brinde por padrão
