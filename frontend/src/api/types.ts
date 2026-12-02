@@ -188,6 +188,7 @@ export interface AppFee {
   orders: number
   gross: Money
   fees: Money
+  coupons: Money
   net: Money
   fee_percent: Money | null
 }
@@ -357,6 +358,7 @@ export interface IntegrationOrder {
   delivered_by: 'LOJA' | 'APP' | null
   total: Money
   fee_amount: Money
+  discount_amount: Money
   buyer_type: BuyerType | null
   buyer_id: number | null
   buyer_name: string | null

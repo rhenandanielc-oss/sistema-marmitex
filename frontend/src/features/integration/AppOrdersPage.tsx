@@ -231,7 +231,7 @@ export function AppOrdersPage() {
             <Table>
               <thead><tr>
                 <Th>Data</Th><Th>Origem</Th><Th>Nº</Th><Th>Comprador</Th><Th>Entrega</Th><Th className="text-right">Total</Th>
-                <Th className="text-right">Taxa do app</Th><Th>Situação</Th><Th className="text-right">Ações</Th>
+                <Th className="text-right">Taxa do app</Th><Th className="text-right">Cupom</Th><Th>Situação</Th><Th className="text-right">Ações</Th>
               </tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {recent.data.items.map((o) => (
@@ -243,6 +243,7 @@ export function AppOrdersPage() {
                     <Td>{o.delivered_by === 'APP' ? 'Entregador do app' : o.delivered_by === 'LOJA' ? 'Nossa' : '—'}</Td>
                     <Td className="tabular text-right">{formatMoney(o.total)}</Td>
                     <Td className="tabular text-right">{o.status === 'CONFIRMADO' && Number(o.fee_amount) > 0 ? formatMoney(o.fee_amount) : '—'}</Td>
+                    <Td className="tabular text-right">{o.status === 'CONFIRMADO' && Number(o.discount_amount) > 0 ? formatMoney(o.discount_amount) : '—'}</Td>
                     <Td><Badge tone={STATUS[o.status].tone}>{STATUS[o.status].label}</Badge></Td>
                     <Td className="text-right">
                       {o.status === 'CONFIRMADO' && (

@@ -41,6 +41,7 @@ from app.services.financial_engine import ZERO, sale_subtotal
 
 FEE_CATEGORY = "Taxa de aplicativo"
 DELIVERY_ITEM = "Taxa de entrega"
+DISCOUNT_CATEGORY = "Desconto / cupom"
 APPS = ("IFOOD", "99FOOD")
 HUNDRED = Decimal(100)
 
@@ -141,6 +142,7 @@ class Resolved:
     total: Decimal
     fee: Decimal
     reasons: list[str]
+    discount: Decimal = ZERO  # cupom/desconto bancado pelo restaurante (F-22)
 
 
 def _channel(db: Session, code: str) -> SalesChannel:
@@ -224,9 +226,28 @@ def _resolve(db: Session, order: IntegrationOrder, data: dict[str, Any]) -> Reso
         fee = compute_fee(channel, items_total, order.delivered_by, bool(data.get("paid_online")), app_fee)
         if fee > total and total > 0:
             reasons.append(f"taxa ({fee}) maior que o pedido ({total}) — confira as porcentagens")
+    discount = _discount(data, items_total + delivery_fee, reasons)
     if order.order_date > clock.today():
         reasons.append("data do pedido no futuro")
-    return Resolved(buyer, buyer_type, lines, total, fee, reasons)
+    return Resolved(buyer, buyer_type, lines, total, fee, reasons, discount)
+
+
+def _discount(data: dict[str, Any], expected: Decimal, reasons: list[str]) -> Decimal:
+    """Cupom do restaurante = itens + taxa de entrega − total pago pelo cliente − parte bancada pelo app.
+
+    Sem `order_total`, não há como saber (0). Diferença negativa (ex.: taxa de serviço do app cobrada do cliente)
+    não é cupom e é ignorada.
+    """
+    if data.get("order_total") in (None, ""):
+        return ZERO
+    paid = Decimal(str(data["order_total"])).quantize(ZERO)
+    app_funded = Decimal(str(data.get("app_funded_discount") or "0")).quantize(ZERO)
+    discount = expected - paid - app_funded
+    if discount <= 0:
+        return ZERO
+    if discount >= expected:
+        reasons.append(f"desconto ({discount}) igual ou maior que o pedido ({expected}) — confira o total pago")
+    return discount
 
 
 def _launch(db: Session, order: IntegrationOrder, r: Resolved, data: dict[str, Any], user_id: int | None) -> None:
@@ -267,21 +288,27 @@ def _launch(db: Session, order: IntegrationOrder, r: Resolved, data: dict[str, A
         audit.record(db, action=AuditAction.CREATE, entity_type="sale", entity_id=sale.id, user_id=user_id,
                      after={**audit.snapshot(sale), "origem": f"integracao_{order.source.lower()}"})
     if r.fee > 0:
-        category = db.scalar(select(CostCategory).where(func.lower(CostCategory.name) == FEE_CATEGORY.lower()))
-        if category is None:
-            raise ValidationFailed(f"Tipo de custo '{FEE_CATEGORY}' não encontrado.")
         who = "entregador do app" if order.delivered_by == "APP" else "entrega própria"
-        cost = Cost(category_id=category.id, cost_type=category.cost_type, cost_date=order.order_date,
-                    amount=r.fee, description=f"Taxa {label} #{order.external_id} ({who})"[:500],
-                    integration_order_id=order.id, created_by=user_id, updated_by=user_id)
-        db.add(cost)
-        flush(db)
-        audit.record(db, action=AuditAction.CREATE, entity_type="cost", entity_id=cost.id, user_id=user_id,
-                     after={**audit.snapshot(cost), "origem": f"integracao_{order.source.lower()}"})
+        _add_cost(db, order, FEE_CATEGORY, r.fee, f"Taxa {label} #{order.external_id} ({who})", user_id)
+    if r.discount > 0:
+        _add_cost(db, order, DISCOUNT_CATEGORY, r.discount, f"Cupom/desconto {label} #{order.external_id}", user_id)
     order.status = "CONFIRMADO"
-    order.total, order.fee_amount = r.total, r.fee
+    order.total, order.fee_amount, order.discount_amount = r.total, r.fee, r.discount
     order.buyer_type, order.buyer_id = r.buyer_type, r.buyer.id
     order.reasons = []
+
+
+def _add_cost(db: Session, order: IntegrationOrder, category_name: str, amount: Decimal, description: str,
+              user_id: int | None) -> None:
+    category = db.scalar(select(CostCategory).where(func.lower(CostCategory.name) == category_name.lower()))
+    if category is None:
+        raise ValidationFailed(f"Tipo de custo '{category_name}' não encontrado.")
+    cost = Cost(category_id=category.id, cost_type=category.cost_type, cost_date=order.order_date, amount=amount,
+                description=description[:500], integration_order_id=order.id, created_by=user_id, updated_by=user_id)
+    db.add(cost)
+    flush(db)
+    audit.record(db, action=AuditAction.CREATE, entity_type="cost", entity_id=cost.id, user_id=user_id,
+                 after={**audit.snapshot(cost), "origem": f"integracao_{order.source.lower()}"})
 
 
 def _undo(db: Session, order: IntegrationOrder, user_id: int | None) -> None:
@@ -344,7 +371,7 @@ def receive(db: Session, data: dict[str, Any]) -> tuple[IntegrationOrder, str]:
     reasons = [*(data.get("reasons") or []), *r.reasons]
     if requested == "PENDENTE" and not data.get("reasons"):
         reasons.insert(0, "marcado para conferência pelo sistema de impressão")
-    order.total, order.fee_amount = r.total, r.fee
+    order.total, order.fee_amount, order.discount_amount = r.total, r.fee, r.discount
     order.buyer_type = r.buyer_type
     order.buyer_id = r.buyer.id if r.buyer else None
     if reasons:

@@ -79,6 +79,7 @@ class IntegrationOrder(IdMixin, TimestampMixin, Base):
     delivered_by: Mapped[str | None] = mapped_column(String(4))
     total: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=0)
     fee_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=0)
+    discount_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=0)
     buyer_type: Mapped[str | None] = mapped_column(String(10))
     buyer_id: Mapped[int | None] = mapped_column(BigInteger)
     decided_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))

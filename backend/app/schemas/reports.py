@@ -71,6 +71,7 @@ class AppFee(OutputModel):
     orders: int
     gross: MoneyOut
     fees: MoneyOut
+    coupons: MoneyOut
     net: MoneyOut
     fee_percent: OptionalMoneyOut
 
@@ -93,7 +94,7 @@ class SummaryOut(OutputModel):
     pending_revenue: MoneyOut
     items: list[ItemTotal] = []
     apps: list[AppFee] = []
-    apps_fees_total: MoneyOut = Decimal("0")
+    apps_fees_total: MoneyOut = Decimal("0")  # taxas + cupons pagos pelo restaurante
 
 
 class DailyItem(OutputModel):

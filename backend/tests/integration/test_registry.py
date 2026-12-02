@@ -130,7 +130,8 @@ def test_seeded_categories(api):  # CAD-11
     assert by_name["Gasolina"] == "CUSTO_DIARIO"
     assert by_name["Energia elétrica"] == "CUSTO_FIXO"
     assert by_name["Taxa de aplicativo"] == "CUSTO_DIARIO"  # custo automático da integração (0006)
-    assert len(by_name) == 11
+    assert by_name["Desconto / cupom"] == "CUSTO_DIARIO"  # 0008
+    assert len(by_name) == 12
 
 
 def test_category_crud(api):  # CAD-09
