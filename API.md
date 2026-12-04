@@ -126,6 +126,9 @@ Login: auditado (`LOGIN_SUCCESS` / `LOGIN_FAILED`), limitado a 5 falhas por e-ma
 | POST | `/companies` | `{name, trade_name?, cnpj?, contact_name?, phone?, email?, location?, default_delivery_type? (RETIRADA\|ENTREGA\|OBRA, padrão OBRA), billing_cycle (QUINZENAL\|MENSAL), start_date?, payment_date?, notes?}` → `201` |
 | GET | `/companies/{id}` | detalhe |
 | PATCH | `/companies/{id}` | campos parciais + `version` |
+
+**Preços no cadastro (rápido):** `POST`/`PATCH` aceitam `prices: {"MARMITA": "18.50", "CAFE_MANHA": "8.00", "CAFE_TARDE": null}` — preço combinado do item principal de cada tipo (`null` = volta ao padrão; no `PATCH` só os tipos enviados mudam). Gravado na mesma transação do cadastro (erro em um preço → nada é gravado). As respostas trazem `prices` (combinado por tipo, `null` = padrão).
+
 | POST | `/companies/{id}/activate` · `/companies/{id}/deactivate` | `{version}` → entidade atualizada |
 
 Validações: nome obrigatório (2–150), único (case-insensitive); CNPJ com 14 dígitos e dígitos verificadores válidos, único; e-mail válido; `start_date` (data de início do fornecimento) e `payment_date` (data de pagamento combinada) opcionais, informadas pelo ADMIN.

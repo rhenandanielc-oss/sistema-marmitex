@@ -1,12 +1,13 @@
 """Schemas de cadastros: empresas, clientes avulsos e categorias de custo."""
 
 from datetime import date, datetime
-from typing import Any
+from decimal import Decimal
+from typing import Annotated, Any, Literal
 
 from pydantic import EmailStr, Field, field_validator, model_validator
 
 from app.models.enums import CompanyBillingCycle, CostType, CustomerBillingCycle, DeliveryType, PaymentStatus
-from app.schemas.common import InputModel, OutputModel
+from app.schemas.common import InputModel, OptionalMoneyOut, OutputModel
 from app.services.validators import is_valid_cnpj, is_valid_cpf, only_digits
 
 
@@ -46,11 +47,17 @@ class _CompanyFields(_RegistryIn):
         return only_digits(v)
 
 
+# Preço combinado no cadastro: Almoço/Janta, Café da manhã, Café da tarde. Vazio (null) = preço padrão do item.
+PriceKind = Literal["MARMITA", "CAFE_MANHA", "CAFE_TARDE"]
+PriceIn = Annotated[Decimal | None, Field(gt=0, le=Decimal("9999.99"), max_digits=12, decimal_places=2)]
+
+
 class CompanyCreate(_CompanyFields):
     name: str = Field(min_length=2, max_length=150)
     billing_cycle: CompanyBillingCycle = CompanyBillingCycle.MENSAL
     default_delivery_type: DeliveryType = DeliveryType.OBRA
     default_payment_status: PaymentStatus = PaymentStatus.PENDENTE
+    prices: dict[PriceKind, PriceIn] | None = None
 
 
 class CompanyUpdate(_CompanyFields):
@@ -58,6 +65,7 @@ class CompanyUpdate(_CompanyFields):
     billing_cycle: CompanyBillingCycle | None = None
     default_delivery_type: DeliveryType | None = None
     default_payment_status: PaymentStatus | None = None
+    prices: dict[PriceKind, PriceIn] | None = None  # só os itens enviados mudam
     version: int = Field(ge=1)
 
 
@@ -80,6 +88,7 @@ class CompanyRead(OutputModel):
     version: int
     created_at: datetime
     updated_at: datetime
+    prices: dict[str, OptionalMoneyOut] = {}  # preço combinado por tipo de item (null = padrão)
 
 
 # ---------- Clientes avulsos ----------

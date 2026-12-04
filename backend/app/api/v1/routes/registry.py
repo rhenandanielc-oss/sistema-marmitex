@@ -1,11 +1,11 @@
 """Rotas de cadastros: empresas, clientes avulsos e categorias de custo."""
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Query
 
 from app.core.permissions import AdminUser, DbSession
-from app.models.enums import CompanyBillingCycle, CostType, CustomerBillingCycle, DeliveryType
+from app.models.enums import BuyerType, CompanyBillingCycle, CostType, CustomerBillingCycle, DeliveryType
 from app.schemas.common import Page, SortOrder, VersionIn
 from app.schemas.registry import (
     CategoryCreate,
@@ -18,6 +18,7 @@ from app.schemas.registry import (
     CustomerRead,
     CustomerUpdate,
 )
+from app.services import catalog_service as catalog
 from app.services import registry_service as svc
 
 PageNum = Annotated[int, Query(ge=1)]
@@ -30,6 +31,16 @@ categories = APIRouter(prefix="/cost-categories", tags=["Categorias de custo"])
 
 # ---------- Empresas ----------
 
+def _companies_out(db: DbSession, companies: list[Any]) -> list[CompanyRead]:
+    prices = catalog.prices_by_kind(db, BuyerType.COMPANY, [c.id for c in companies])
+    out = []
+    for c in companies:
+        item = CompanyRead.model_validate(c)
+        item.prices = dict(prices.get(c.id, {}))
+        out.append(item)
+    return out
+
+
 @companies.get("", response_model=Page[CompanyRead], summary="Lista empresas (empreiteiras)")
 def list_companies(admin: AdminUser, db: DbSession, q: str | None = None, active: bool | None = None,
                    billing_cycle: CompanyBillingCycle | None = None, delivery_type: DeliveryType | None = None,
@@ -37,22 +48,22 @@ def list_companies(admin: AdminUser, db: DbSession, q: str | None = None, active
                    page_size: PageSize = 20) -> Page[CompanyRead]:
     items, total = svc.list_companies(db, q=q, active=active, billing_cycle=billing_cycle, sort=sort,
                                       order=order, page=page, page_size=page_size, delivery_type=delivery_type)
-    return Page.build([CompanyRead.model_validate(i) for i in items], total, page, page_size)
+    return Page.build(_companies_out(db, items), total, page, page_size)
 
 
 @companies.post("", response_model=CompanyRead, status_code=201, summary="Cria empresa")
 def create_company(data: CompanyCreate, admin: AdminUser, db: DbSession) -> CompanyRead:
-    return CompanyRead.model_validate(svc.create_company(db, data, admin))
+    return _companies_out(db, [svc.create_company(db, data, admin)])[0]
 
 
 @companies.get("/{company_id}", response_model=CompanyRead, summary="Detalhe da empresa")
 def get_company(company_id: int, admin: AdminUser, db: DbSession) -> CompanyRead:
-    return CompanyRead.model_validate(svc.get_company(db, company_id))
+    return _companies_out(db, [svc.get_company(db, company_id)])[0]
 
 
 @companies.patch("/{company_id}", response_model=CompanyRead, summary="Edita empresa")
 def update_company(company_id: int, data: CompanyUpdate, admin: AdminUser, db: DbSession) -> CompanyRead:
-    return CompanyRead.model_validate(svc.update_company(db, company_id, data, admin))
+    return _companies_out(db, [svc.update_company(db, company_id, data, admin)])[0]
 
 
 @companies.post("/{company_id}/activate", response_model=CompanyRead, summary="Ativa empresa")

@@ -55,6 +55,7 @@ export interface Company {
   notes: string | null
   is_active: boolean
   version: number
+  prices?: Record<string, Money | null>
 }
 
 export interface Customer {

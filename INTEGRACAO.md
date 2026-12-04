@@ -94,7 +94,7 @@ para o dono escolher.
 Regras no B2B:
 
 * `sender`/`company_hint` são comparados com os **contatos do WhatsApp** cadastrados em cada empresa
-  (*Empresas → Preços e WhatsApp*) e com os nomes das empresas.
+  (*Empresas → WhatsApp*) e com os nomes das empresas.
 * Reconheceu a empresa → venda para a empresa, com o preço combinado e o pagamento padrão dela. Sem taxa.
 * `is_company: true` e empresa não reconhecida → **pendente** ("empresa não reconhecida — escolha o comprador").
 * Pedido comum (não é empreiteira) → cliente **WhatsApp (delivery)**.
