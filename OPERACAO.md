@@ -87,6 +87,17 @@ Confira no Dashboard e no Histórico se os valores estão como esperado.
 
 ## 4. Atualizar o sistema (nova versão)
 
+**Jeito fácil (Windows):**
+
+1. Baixe a versão nova (GitHub → *Code* → *Download ZIP*) e extraia **por cima da pasta atual da instalação**
+   (ex.: `C:\marmitex`), aceitando substituir os arquivos. Não crie uma pasta nova e não apague a antiga:
+   o `.env` (suas senhas), a pasta `backups\` e o banco de dados ficam ligados a esta pasta.
+   O ZIP não traz `.env`, então o seu não é substituído.
+2. Dois cliques em **`atualizar-marmitex.bat`**: faz o backup, monta a versão nova e reinicia.
+   O banco é atualizado sozinho. (O `iniciar-marmitex.bat` só liga a versão já instalada; ele não monta a nova.)
+
+**Pelo terminal:**
+
 ```powershell
 docker compose exec backup /ops/backup.sh      # 1. backup antes de tudo
 git pull                                        # 2. baixa a nova versão (ou extraia o novo ZIP por cima, mantendo .env e backups\)
