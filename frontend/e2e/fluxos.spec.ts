@@ -47,11 +47,18 @@ test('cadastro, vendas para empresa e cliente, histórico e dashboard', async ({
   const dialog = page.getByRole('dialog')
   await dialog.locator('#name').fill(company)
   await dialog.locator('#location').fill('Obra Teste E2E')
+  await dialog.locator('#phone').fill('11 98888-7777')
+  await dialog.locator('#price_meal').fill('18,50')
+  await dialog.locator('#price_cafe_manha').fill('8')
+  await dialog.getByText('Mais opções (opcional)').click()
   await dialog.locator('#billing_cycle').selectOption('QUINZENAL')
   await dialog.locator('#start_date').fill('2026-09-01')
   await dialog.locator('#payment_date').fill('2026-10-15')
   await page.getByRole('button', { name: 'Salvar' }).click()
   await expect(page.getByRole('status').last()).toContainText('Empresa cadastrada')
+  const companyRow = page.getByRole('row', { name: new RegExp(company) })
+  await expect(companyRow).toContainText('R$ 18,50')
+  await expect(companyRow).toContainText('R$ 8,00')
 
   await menu(page).getByRole('link', { name: 'Clientes avulsos' }).click()
   await page.getByRole('button', { name: 'Novo cliente' }).click()
@@ -189,7 +196,7 @@ test('Pedidos do Dia: digitar, salvar só a diferença e colar do WhatsApp', asy
 
   // Contato do WhatsApp ligado à empresa.
   const row = page.getByRole('row', { name: new RegExp(company) })
-  await row.getByRole('button', { name: 'Preços e WhatsApp' }).click()
+  await row.getByRole('button', { name: 'WhatsApp' }).click()
   await page.getByLabel('Nome no WhatsApp ou número').fill(`Raimundo ${RUN}`)
   await page.getByRole('button', { name: 'Adicionar contato' }).click()
   await expect(page.getByRole('dialog').getByText(`Raimundo ${RUN}`, { exact: true })).toBeVisible()

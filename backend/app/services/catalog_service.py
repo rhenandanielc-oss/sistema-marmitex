@@ -161,7 +161,54 @@ def list_buyer_prices(db: Session, buyer_type: str, buyer_id: int) -> list[dict[
              "effective_price": custom.get(p.id, p.default_price)} for p in products]
 
 
-def set_buyer_prices(db: Session, buyer_type: str, buyer_id: int, items: list[Any], actor: CurrentUser) -> None:
+PRICE_KINDS = (ProductKind.MARMITA, ProductKind.CAFE_MANHA, ProductKind.CAFE_TARDE)
+
+
+def main_products(db: Session) -> dict[str, Product]:
+    """Item principal (ativo, primeiro na ordem) de cada tipo do cadastro rápido: Almoço/Janta e cafés."""
+    out: dict[str, Product] = {}
+    for p in active_products(db):
+        if p.kind in PRICE_KINDS:
+            out.setdefault(p.kind, p)
+    return out
+
+
+def set_prices_by_kind(db: Session, buyer_type: str, buyer_id: int, prices: dict[str, Decimal | None],
+                       actor: CurrentUser) -> None:
+    """Preço combinado pelo tipo do item (cadastro rápido). Não faz commit: roda na transação do cadastro."""
+    main = main_products(db)
+    items = []
+    for kind, price in prices.items():
+        product = main.get(kind)
+        if product is None:
+            raise ValidationFailed(f"Não há item ativo do tipo {kind}. Cadastre em Itens.", field=f"prices.{kind}")
+        items.append(_PriceItem(product.id, price))
+    set_buyer_prices(db, buyer_type, buyer_id, items, actor, commit_now=False)
+
+
+class _PriceItem:
+    def __init__(self, product_id: int, unit_price: Decimal | None):
+        self.product_id, self.unit_price = product_id, unit_price
+
+
+def prices_by_kind(db: Session, buyer_type: str, buyer_ids: list[int]) -> dict[int, dict[str, Decimal | None]]:
+    """Preço combinado de cada comprador para o item principal de cada tipo (None = usa o padrão)."""
+    main = main_products(db)
+    out: dict[int, dict[str, Decimal | None]] = {i: dict.fromkeys(main) for i in buyer_ids}
+    if not buyer_ids or not main:
+        return out
+    col = BuyerPrice.company_id if buyer_type == BuyerType.COMPANY else BuyerPrice.customer_id
+    kind_of = {p.id: k for k, p in main.items()}
+    rows = db.execute(select(col, BuyerPrice.product_id, BuyerPrice.unit_price)
+                      .where(BuyerPrice.buyer_type == buyer_type, col.in_(buyer_ids),
+                             BuyerPrice.product_id.in_(list(kind_of)))).all()
+    for buyer_id, product_id, price in rows:
+        out[buyer_id][kind_of[product_id]] = price
+    return out
+
+
+def set_buyer_prices(db: Session, buyer_type: str, buyer_id: int, items: list[Any], actor: CurrentUser,
+                     commit_now: bool = True) -> None:
     """Define (ou remove, com ``unit_price=None``) o preço combinado de cada item para o comprador."""
     get_buyer(db, buyer_type, buyer_id)
     for item in items:
@@ -192,4 +239,5 @@ def set_buyer_prices(db: Session, buyer_type: str, buyer_id: int, items: list[An
             flush(db)
             audit.record(db, action=AuditAction.UPDATE, entity_type="buyer_price", entity_id=current.id,
                          user_id=actor.id, before=before, after=audit.snapshot(current))
-    commit(db)
+    if commit_now:
+        commit(db)

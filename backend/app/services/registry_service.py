@@ -1,5 +1,7 @@
 """Regras de cadastros: empresas, clientes avulsos e categorias de custo."""
 
+from collections.abc import Callable
+from decimal import Decimal
 from typing import Any
 
 from pydantic import BaseModel
@@ -9,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import Conflict, ValidationFailed
 from app.core.permissions import CurrentUser
 from app.models import Company, Cost, CostCategory, Customer
-from app.models.enums import AuditAction
+from app.models.enums import AuditAction, BuyerType
 from app.schemas.registry import (
     CategoryCreate,
     CategoryUpdate,
@@ -19,6 +21,7 @@ from app.schemas.registry import (
     CustomerUpdate,
 )
 from app.services import audit
+from app.services import catalog_service as catalog
 from app.services.common import check_version, commit, flush, get_or_404, paginate, resolve_sort
 from app.services.validators import only_digits
 
@@ -26,24 +29,38 @@ _REQUIRED = {"name", "billing_cycle", "cost_type", "default_delivery_type", "def
 
 
 def _apply(entity: Any, data: BaseModel) -> None:
-    for key, value in data.model_dump(exclude_unset=True, exclude={"version"}).items():
+    for key, value in data.model_dump(exclude_unset=True, exclude={"version", "prices"}).items():
         if value is None and key in _REQUIRED:
             raise ValidationFailed("Campo obrigatório.", field=key)
         setattr(entity, key, value.value if hasattr(value, "value") else value)
 
 
-def _create(db: Session, entity: Any, entity_type: str, actor: CurrentUser, conflict: str) -> Any:
+def _run_before_commit(db: Session, hook: Callable[[Any], None] | None, entity: Any) -> None:
+    """Etapa extra na mesma transação (ex.: preços). Se falhar, nada do cadastro é gravado."""
+    if hook is None:
+        return
+    try:
+        hook(entity)
+    except Exception:
+        db.rollback()
+        raise
+
+
+def _create(db: Session, entity: Any, entity_type: str, actor: CurrentUser, conflict: str,
+            before_commit: Callable[[Any], None] | None = None) -> Any:
     entity.created_by = actor.id
     entity.updated_by = actor.id
     db.add(entity)
     flush(db, conflict)
     audit.record(db, action=AuditAction.CREATE, entity_type=entity_type, entity_id=entity.id, user_id=actor.id,
                  after=audit.snapshot(entity))
+    _run_before_commit(db, before_commit, entity)
     commit(db, conflict)
     return entity
 
 
-def _update(db: Session, entity: Any, data: BaseModel, entity_type: str, actor: CurrentUser, conflict: str) -> Any:
+def _update(db: Session, entity: Any, data: BaseModel, entity_type: str, actor: CurrentUser, conflict: str,
+            before_commit: Callable[[Any], None] | None = None) -> Any:
     check_version(entity, data.version)  # type: ignore[attr-defined]
     before = audit.snapshot(entity)
     _apply(entity, data)
@@ -51,6 +68,7 @@ def _update(db: Session, entity: Any, data: BaseModel, entity_type: str, actor: 
     flush(db, conflict)
     audit.record(db, action=AuditAction.UPDATE, entity_type=entity_type, entity_id=entity.id, user_id=actor.id,
                  before=before, after=audit.snapshot(entity))
+    _run_before_commit(db, before_commit, entity)
     commit(db, conflict)
     return entity
 
@@ -120,13 +138,22 @@ def create_company(db: Session, data: CompanyCreate, actor: CurrentUser) -> Comp
     _company_conflicts(db, data.name, data.cnpj)
     company = Company()
     _apply(company, data)
-    return _create(db, company, "company", actor, COMPANY_CONFLICT)
+    return _create(db, company, "company", actor, COMPANY_CONFLICT, _prices_hook(db, data, actor))
 
 
 def update_company(db: Session, company_id: int, data: CompanyUpdate, actor: CurrentUser) -> Company:
     company = get_company(db, company_id)
     _company_conflicts(db, data.name, data.cnpj, exclude_id=company.id)
-    return _update(db, company, data, "company", actor, COMPANY_CONFLICT)
+    return _update(db, company, data, "company", actor, COMPANY_CONFLICT, _prices_hook(db, data, actor))
+
+
+def _prices_hook(db: Session, data: CompanyCreate | CompanyUpdate,
+                 actor: CurrentUser) -> Callable[[Company], None] | None:
+    """Grava o preço combinado na mesma transação do cadastro (tudo ou nada)."""
+    if not data.prices:
+        return None
+    prices: dict[str, Decimal | None] = {str(k): v for k, v in data.prices.items()}
+    return lambda company: catalog.set_prices_by_kind(db, BuyerType.COMPANY, company.id, prices, actor)
 
 
 def set_company_active(db: Session, company_id: int, active: bool, version: int, actor: CurrentUser) -> Company:

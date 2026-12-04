@@ -41,7 +41,7 @@ Use **Procurar** para achar um comprador e **Só quem pediu** para conferir o di
 6. **Áudios**: o sistema avisa, mas não ouve. Escute no WhatsApp e digite na folha.
 7. Mensagens de outro dia e conversas sem pedido ("bom dia") são ignoradas e listadas em *Mensagens ignoradas*.
 
-Para cadastrar quem pede por cada empresa (dono, encarregado, funcionários): **Empresas → Preços e WhatsApp**.
+Para cadastrar quem pede por cada empresa (dono, encarregado, funcionários): **Empresas → WhatsApp**.
 
 ### Pedidos dos apps (iFood, 99Food, WhatsApp)
 
@@ -59,7 +59,8 @@ As vendas aparecem no Dashboard nos clientes **iFood**, **99Food** e **WhatsApp 
 ### Itens e preços
 
 * **Cadastros → Itens**: o que é vendido. Almoço e janta são o mesmo item (*Almoço/Janta*). Refrigerante tem preço 0 (brinde); preço zero só é aceito para bebidas e "outros".
-* **Preço combinado**: em **Empresas/Clientes → Preços e WhatsApp**. Em branco = preço padrão do item.
+* **Cadastro de empresa (rápido)**: nome, telefone, local/obra e os preços combinados de Almoço/Janta, Café da manhã e Café da tarde. Preço vazio = preço padrão do item. O resto (CNPJ, contato, ciclo, datas…) fica em *Mais opções*, se precisar.
+* **Preço de outros itens** (ex.: refrigerante cobrado) e contatos do WhatsApp: **Empresas → WhatsApp**; clientes: **Preços e WhatsApp**.
 * A compra de refrigerantes no mercado entra em **Custos → Ingredientes**.
 
 ### Lançar vendas avulsas (*Lançamentos → Vendas (avulsas)*)
