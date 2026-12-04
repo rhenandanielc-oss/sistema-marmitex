@@ -223,10 +223,16 @@ def _resolve(db: Session, order: IntegrationOrder, data: dict[str, Any]) -> Reso
             reasons.append("não informado quem entregou (loja ou entregador do app)")
         app_fee = Decimal(str(data.get("app_delivery_fee") or "0")).quantize(ZERO)
         # A comissão é calculada sobre os itens (sem a taxa de entrega).
-        fee = compute_fee(channel, items_total, order.delivered_by, bool(data.get("paid_online")), app_fee)
+        if data.get("real_fee") is not None:  # relatório do app: taxa realmente cobrada
+            fee = Decimal(str(data["real_fee"])).quantize(ZERO)
+        else:
+            fee = compute_fee(channel, items_total, order.delivered_by, bool(data.get("paid_online")), app_fee)
         if fee > total and total > 0:
             reasons.append(f"taxa ({fee}) maior que o pedido ({total}) — confira as porcentagens")
-    discount = _discount(data, items_total + delivery_fee, reasons)
+    if data.get("real_discount") is not None:  # relatório do app: cupom/desconto realmente pago pela loja
+        discount = Decimal(str(data["real_discount"])).quantize(ZERO)
+    else:
+        discount = _discount(data, items_total + delivery_fee, reasons)
     if order.order_date > clock.today():
         reasons.append("data do pedido no futuro")
     return Resolved(buyer, buyer_type, lines, total, fee, reasons, discount)

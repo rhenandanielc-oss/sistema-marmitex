@@ -233,3 +233,26 @@ test('Pedidos do Dia: digitar, salvar só a diferença e colar do WhatsApp', asy
   const cafe = day.products.find((p: { kind: string }) => p.kind === 'CAFE_MANHA')
   expect(saved.quantities).toEqual({ [meal.id]: 22, [cafe.id]: 5 })
 })
+
+test('importar relatório "Dados do pedido" da 99Food: prévia, importação e sem duplicar', async ({ page }) => {
+  await login(page)
+  await menu(page).getByRole('link', { name: 'Pedidos dos apps' }).click()
+  const card = page.locator('section', { hasText: 'Importar relatório da 99Food' })
+  await card.getByLabel('Relatório da 99Food (.xlsx)').setInputFiles('e2e/fixtures/99food-dados-do-pedido-exemplo.xlsx')
+  await card.getByRole('button', { name: 'Ver prévia' }).click()
+  await expect(card.getByRole('cell', { name: 'E2E-9001' })).toBeVisible()
+  await expect(card.getByText('Cancelado — ignorado')).toBeVisible()
+  const importar = card.getByRole('button', { name: /^Importar \d+ pedido/ })
+  if (await importar.isVisible()) {
+    await importar.click()
+    await expect(page.getByRole('status').last()).toContainText('Importação concluída')
+  }
+  // A lista de pedidos recebidos mostra os dois pedidos lançados pela 99Food.
+  const lista = page.locator('section', { hasText: 'Todos os pedidos recebidos' })
+  await expect(lista.getByRole('row', { name: /E2E-9001/ })).toContainText('Lançado')
+  await expect(lista.getByRole('row', { name: /E2E-9002/ })).toContainText('R$ 9,34')
+  // Importar de novo: nada novo.
+  await card.getByLabel('Relatório da 99Food (.xlsx)').setInputFiles('e2e/fixtures/99food-dados-do-pedido-exemplo.xlsx')
+  await card.getByRole('button', { name: 'Ver prévia' }).click()
+  await expect(card.getByText('Nada novo para importar.')).toBeVisible()
+})

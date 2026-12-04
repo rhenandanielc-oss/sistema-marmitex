@@ -7,7 +7,7 @@ from typing import Any, Literal
 from pydantic import Field
 
 from app.models.enums import BuyerType, ProductKind
-from app.schemas.common import InputModel, MoneyOut, OutputModel
+from app.schemas.common import InputModel, MoneyOut, OptionalMoneyOut, OutputModel
 
 Source = Literal["IFOOD", "99FOOD", "WHATSAPP"]
 DeliveredBy = Literal["LOJA", "APP"]
@@ -124,3 +124,25 @@ class KeyRead(OutputModel):
 
 class KeyCreated(KeyRead):
     key: str  # mostrada uma única vez
+
+
+class ImportItem(OutputModel):
+    line: int
+    order_id: str
+    date: date | None
+    action: Literal["lancar", "pendente", "cancelar", "ja_importado", "ignorar_cancelado", "erro"]
+    result: str | None
+    gross: MoneyOut
+    fee: MoneyOut
+    discount: MoneyOut
+    store_net: OptionalMoneyOut
+    delivered_by: str | None
+    quantity: int
+    reasons: list[str]
+    error: str | None
+
+
+class ImportResult(OutputModel):
+    confirmed: bool
+    summary: dict[str, int]
+    items: list[ImportItem]
