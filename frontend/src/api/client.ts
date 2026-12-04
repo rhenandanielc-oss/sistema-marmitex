@@ -64,12 +64,14 @@ export function buildQuery(params?: QueryParams): string {
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
   body?: unknown
+  file?: Blob // envia o arquivo como está (ex.: planilha), sem JSON
   params?: QueryParams
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json'
+  if (options.file) headers['Content-Type'] = 'application/octet-stream'
+  else if (options.body !== undefined) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
 
   let response: Response
@@ -77,7 +79,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     response = await fetch(`${BASE_URL}${path}${buildQuery(options.params)}`, {
       method: options.method ?? 'GET',
       headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body: options.file ?? (options.body !== undefined ? JSON.stringify(options.body) : undefined),
     })
   } catch {
     throw new ApiError(0, 'NETWORK_ERROR', 'Não foi possível conectar ao servidor. Verifique se o sistema está ligado.')
@@ -108,6 +110,7 @@ export const api = {
   patch: <T>(path: string, body: unknown) => apiRequest<T>(path, { method: 'PATCH', body }),
   put: <T>(path: string, body: unknown) => apiRequest<T>(path, { method: 'PUT', body }),
   delete: (path: string) => apiRequest<void>(path, { method: 'DELETE' }),
+  upload: <T>(path: string, file: Blob, params?: QueryParams) => apiRequest<T>(path, { method: 'POST', file, params }),
 }
 
 /** Mensagem amigável para qualquer erro. */

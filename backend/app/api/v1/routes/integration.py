@@ -4,13 +4,14 @@ from datetime import date
 from math import ceil
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Header, Query
+from fastapi import APIRouter, Depends, Header, Query, Request
 
 from app.core.permissions import AdminUser, DbSession
 from app.schemas.integration import (
     ChannelRead,
     ChannelUpdate,
     ConfirmIn,
+    ImportResult,
     IncomingOrder,
     IncomingResult,
     KeyCreate,
@@ -19,6 +20,7 @@ from app.schemas.integration import (
     OrderRead,
     OrdersPage,
 )
+from app.services import import_99food as import_99food_svc
 from app.services import integration_service as svc
 
 router = APIRouter(prefix="/integration", tags=["Integração (sistema de impressão)"])
@@ -67,6 +69,14 @@ def confirm(order_id: int, data: ConfirmIn, admin: AdminUser, db: DbSession) -> 
              summary="Descarta um pedido (desfaz venda e taxa se já lançado)")
 def discard(order_id: int, admin: AdminUser, db: DbSession) -> OrderRead:
     return _out(db, svc.discard(db, order_id, admin))
+
+
+@router.post("/import/99food", response_model=ImportResult,
+             summary="Importa o relatório \"Dados do pedido\" da 99Food (.xlsx no corpo da requisição)")
+async def import_99food(request: Request, admin: AdminUser, db: DbSession,
+                        confirm: Annotated[bool, Query()] = False) -> ImportResult:
+    content = await request.body()
+    return ImportResult.model_validate(import_99food_svc.import_report(db, content, confirm))
 
 
 @router.get("/channels", response_model=list[ChannelRead], summary="Canais e taxas dos aplicativos")

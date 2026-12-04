@@ -158,3 +158,24 @@ curl -X POST http://localhost:8080/api/v1/integration/orders \
 ```
 
 Depois, no B2B, descarte o pedido `TESTE-1` em *Pedidos dos apps* (botão *Desfazer*).
+
+
+## 8. Importação do relatório da 99Food
+
+A 99Food tem impressão própria e não manda os pedidos para o sistema de impressão. As vendas dela entram pelo
+relatório do portal: **Baixar dados → Configuração do relatório → "Dados do pedido"** (.xlsx dentro de um .zip).
+No B2B: **Pedidos dos apps → Importar relatório da 99Food** → *Ver prévia* → *Importar*.
+
+| Coluna do relatório | No B2B |
+|---|---|
+| ID do pedido, Data | Pedido único `99FOOD` + ID (reimportar não duplica) |
+| Preço original do item (ou Receita de vendas), Contagem do item | Venda no cliente 99Food (Almoço/Janta, preço dividido sem perder centavos) |
+| Taxa de entrega original da loja + Método de entrega | Taxa de entrega como venda quando a entrega é nossa |
+| Despesas de comissão + Taxas de processamento de pagamento + Custos logísticos | Custo "Taxa de aplicativo" (valor real) |
+| Despesas de marketing + Custo líquido da entrega grátis + Valor do reembolso | Custo "Desconto / cupom" (valor real) |
+| Horário do cancelamento / Parte responsável pelo cancelamento | Não lança; se já estava lançado, desfaz |
+| Receita real da loja | Conferência: venda − taxa − cupom deve bater (±R$ 0,05); senão o pedido fica pendente |
+
+Despesas podem vir negativas no relatório: o custo usa o valor absoluto. Método de entrega não reconhecido → pendente.
+**A conferência foi feita com o cabeçalho real do portal, mas o primeiro relatório com vendas deve ser conferido**
+(prévia) antes de importar, para confirmar o sentido de cada coluna.

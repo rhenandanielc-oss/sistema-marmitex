@@ -52,6 +52,8 @@ O sistema de impressão manda cada pedido para cá. Os pedidos claros já entram
 3. **Conferido — lançar**. Ou **Descartar** se não for pedido de verdade.
 4. Lançou errado? Na lista de baixo, **Desfazer** exclui a venda e a taxa.
 
+**99Food (relatório):** a 99Food imprime pelo app dela, então os pedidos não chegam sozinhos. Uma vez por semana (depois do repasse de quarta), no portal da 99Food: *Baixar dados → Configuração do relatório → "Dados do pedido"*. Baixe, extraia o .zip e, em **Pedidos dos apps → Importar relatório da 99Food**, escolha o arquivo, confira a prévia e clique em *Importar*. As taxas e cupons entram com os valores reais. Os arquivos ficam só 30 dias no portal.
+
 **Quanto os apps levam:** no Dashboard (e no topo de *Pedidos dos apps*, para o mês) o quadro *Taxas dos aplicativos* mostra, por app, o valor vendido, a taxa cobrada, a porcentagem perdida e quanto sobrou. A venda fica pelo valor cheio e a taxa entra como custo — o lucro já desconta.
 
 As vendas aparecem no Dashboard nos clientes **iFood**, **99Food** e **WhatsApp (delivery)**. As porcentagens ficam em **Administração → Taxas e integração** — confira no portal de cada app. Lá também se gera a **chave** que o sistema de impressão usa (copie na hora; ela não aparece de novo).

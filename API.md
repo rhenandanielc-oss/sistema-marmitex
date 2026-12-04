@@ -400,6 +400,7 @@ Contrato completo em [`INTEGRACAO.md`](INTEGRACAO.md).
 | GET / PATCH | `/integration/channels` · `/integration/channels/{code}` | Taxas por canal (`commission_own_pct`, `commission_app_pct`, `payment_fee_pct`, `version`) |
 | GET / POST | `/integration/keys` | Lista / gera chave (texto da chave só na resposta da criação; guardada como SHA-256) |
 | POST | `/integration/keys/{id}/revoke` | Revoga a chave |
+| POST | `/integration/import/99food?confirm=false\|true` | Corpo = arquivo .xlsx "Dados do pedido" da 99Food (`application/octet-stream`, até 5 MB). `confirm=false`: prévia sem gravar; `true`: importa. Resposta `{confirmed, summary, items[{order_id, date, action: lancar/pendente/cancelar/ja_importado/ignorar_cancelado/erro, result, gross, fee, discount, store_net, delivered_by, quantity, reasons, error}]}` |
 
 ### 3.11 Auditoria (ADMIN)
 

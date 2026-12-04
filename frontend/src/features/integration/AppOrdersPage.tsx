@@ -6,6 +6,7 @@ import { api, errorMessage } from '../../api/client'
 import { ENTRY_KEYS, useCompanyOptions, useCustomerOptions, useProducts } from '../../api/hooks'
 import type { IntegrationOrder, IntegrationOrdersPage, Summary } from '../../api/types'
 import { AppFeesCard } from '../../components/AppFeesCard'
+import { Import99Food } from './Import99Food'
 import { useToast } from '../../components/Toast'
 import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorBox, Field, Input, Loading, PageHeader, Pagination,
   Select, Table, Td, Th } from '../../components/ui'
@@ -209,6 +210,8 @@ export function AppOrdersPage() {
         actions={<Link to="/configuracoes/integracao" className="text-sm text-brand-700 hover:underline">Taxas e chave de integração</Link>} />
 
       {month.data && <AppFeesCard apps={month.data.apps ?? []} total={month.data.apps_fees_total} className="mb-6" title="Quanto os apps levaram este mês" />}
+
+      <Import99Food />
 
       <Card title={`Pendentes de conferência${pending.data ? ` (${pending.data.pending})` : ''}`} className="mb-6">
         {pending.isLoading && <Loading />}
